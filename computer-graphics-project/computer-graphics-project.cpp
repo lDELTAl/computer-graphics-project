@@ -81,8 +81,9 @@ int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
 	camera.Update(keys, 0.016f);
 	camera.ApplyView();
 
-	// Temporary underwater test scene for camera and movement testing.
-	testScene.Draw();
+		// Drawing is temporarily disabled so the teammate can add the scene
+		// without competing with this file. Restore testScene.Draw() later.
+		// testScene.Draw();
 	//.....
 
 	return TRUE;
