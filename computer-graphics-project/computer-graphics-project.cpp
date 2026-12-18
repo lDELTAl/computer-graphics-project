@@ -1,8 +1,10 @@
-﻿
+
 #include <windows.h>		// Header File For Windows
 #include <gl.h>			// Header File For The OpenGL32 Library
 #include <glu.h>			// Header File For The GLu32 Library
 #include <cmath>
+#include "Environment/TestScene.h"
+#include "Systems/Camera.h"
 
 #pragma comment(lib, "opengl32.lib") // to link OpenGL 
 #pragma comment(lib, "glu32.lib")    
@@ -13,8 +15,11 @@ HWND		hWnd = NULL;		// Holds Our Window Handle
 HINSTANCE	hInstance;		// Holds The Instance Of The Application
 
 bool	keys[256];			// Array Used For The Keyboard Routine
-bool	active = TRUE;		// Window Active Flag Set To TRUE By Default
+bool	active = TRUE;			// Window Active Flag Set To TRUE By Default
 bool	fullscreen = FALSE;	// Fullscreen Flag Set To Fullscreen Mode By Default
+
+TestScene testScene;
+Camera camera;
 
 LRESULT	CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);	// Declaration For WndProc
 
@@ -54,19 +59,11 @@ int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
 {
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glLoadIdentity();
-	glTranslated(0, 0, -8);
+	camera.Update(keys, 0.016f);
+	camera.ApplyView();
 
-	// GL_TRIANGLE_STRIP
-	glBegin(GL_TRIANGLE_STRIP);
-	glColor3d(1, 0, 1);
-	glVertex3d(-1, -1, 0); //T0
-	glColor3d(0, 0, 1);
-	glVertex3d(-1, 0, 0); //T1
-	glColor3d(0, 1, 0);
-	glVertex3d(0, 0, 0); //T2
-	glColor3d(1, 0, 0);
-	glVertex3d(0, -1, 0); //T3
-	glEnd();
+	// Temporary underwater test scene for camera and movement testing.
+	testScene.Draw();
 	//.....
 
 	return TRUE;
@@ -414,4 +411,5 @@ int WINAPI WinMain(HINSTANCE	hInstance,			// Instance
 	KillGLWindow();									// Kill The Window
 	return (msg.wParam);							// Exit The Program
 }
+
 

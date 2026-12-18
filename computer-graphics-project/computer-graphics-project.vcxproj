@@ -166,6 +166,7 @@
     <ClInclude Include="Zones\SeaPort.h" />
     <ClInclude Include="Zones\RocketPlatform.h" />
     <ClInclude Include="Zones\Zone.h" />
+    <ClInclude Include="Environment\TestScene.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="computer-graphics-project.cpp" />
@@ -202,6 +203,7 @@
     <ClCompile Include="Zones\SeaPort.cpp" />
     <ClCompile Include="Zones\RocketPlatform.cpp" />
     <ClCompile Include="Zones\Zone.cpp" />
+    <ClCompile Include="Environment\TestScene.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="computer-graphics-project.rc" />

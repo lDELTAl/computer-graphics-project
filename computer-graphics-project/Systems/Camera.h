@@ -1,13 +1,19 @@
-﻿#pragma once
-#include "../Core/Object3D.h"
+#pragma once
 
-class Camera : public Object3D
+class Camera
 {
+private:
+    float position[3];
+    float speed;
+
 public:
     Camera();
-    void Init() override;
-    void Update(float deltaTime) override;
-    void Draw() override;
+    void Init();
+    void Update(const bool keys[256], float deltaTime);
+    void ApplyView() const;
+
+    void SetPosition(float x, float y, float z);
+    const float* GetPosition() const;
 };
 
 
