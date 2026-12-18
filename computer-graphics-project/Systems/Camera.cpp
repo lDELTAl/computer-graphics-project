@@ -50,11 +50,18 @@ void Camera::Update(const bool keys[256], float deltaTime)
         position[2] += rightZ * distance;
     }
 
+    // Vertical flight is independent from the camera pitch. WASD above stays
+    // horizontal, even while looking up or down.
+    if (keys[VK_SPACE]) position[1] += distance;
+    if (keys[VK_CONTROL]) position[1] -= distance;
+
     // حدود مؤقتة لمشهد اختبار الصخور.
     if (position[0] < -30.0f) position[0] = -30.0f;
     if (position[0] >  30.0f) position[0] =  30.0f;
     if (position[2] < -38.0f) position[2] = -38.0f;
     if (position[2] >   8.0f) position[2] =   8.0f;
+    // Do not descend below the initial camera height.
+    if (position[1] < 2.0f) position[1] = 2.0f;
 }
 
 void Camera::ApplyView() const
