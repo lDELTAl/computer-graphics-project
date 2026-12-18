@@ -1,0 +1,10 @@
+# Texture Pack
+
+This folder contains 50 converted texture images from the OpenGameArt pack **50 free textures-2**.
+
+Source: https://opengameart.org/content/50-free-textures-2
+License: CC0 (public domain)
+
+The original downloaded JPG files are kept separately in `Desktop\manus`. The project copies are converted to 24-bit BMP because the current `GLTexture` loader supports BMP and TGA files.
+
+Files are currently kept with their source numbers (`051.bmp` through `100.bmp`). They are available for later assignment to sand, rock, paths, buildings, wood, metal, and other scene objects after visual selection.
