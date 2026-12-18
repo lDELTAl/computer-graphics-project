@@ -23,14 +23,20 @@ public:
         float s, int type = CORAL_BRANCH,
         float r = 1.0f, float g = 0.35f, float b = 0.55f,
         int sd = 1);
+    Coral(const Coral& other);
+    Coral& operator=(const Coral& other);
+    ~Coral() override;
 
     void Init() override;
     void Update(float deltaTime) override;
     void Draw() override;
 
 private:
-    void DrawBranchRecursive(GLUquadric* q, float length, float radius, int depth, float angleSeed);
-    void DrawTubeCluster(GLUquadric* q);
+    GLUquadric* quadric;
+
+    void EnsureQuadric();
+    void DrawBranchRecursive(float length, float radius, int depth, float angleSeed);
+    void DrawTubeCluster();
     void DrawBrainCoral();
-    void DrawFanCoral(GLUquadric* q);
+    void DrawFanCoral();
 };

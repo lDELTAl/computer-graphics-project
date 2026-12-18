@@ -51,6 +51,12 @@ void Rock::Update(float)
 {
 }
 
+float Rock::GetCollisionRadius() const
+{
+    float maxXZ = (scale[0] > scale[2]) ? scale[0] : scale[2];
+    return baseRadius * maxXZ;
+}
+
 void Rock::LoadTexture(const char* filename)
 {
     FILE* f = (filename != NULL) ? fopen(filename, "rb") : NULL;
@@ -59,7 +65,6 @@ void Rock::LoadTexture(const char* filename)
         rockTex.Load((char*)filename);
     }
     else {
-        // خامة رمادية فاتحة محايدة حتى يظهر لون كل صخرة كما حُدّد
         rockTex.BuildColorTexture(220, 220, 220);
     }
     textureLoaded = true;
@@ -156,14 +161,10 @@ void Rock::DrawFlatSlab()
                 refX, 0.2f, refZ, nx, ny, nz);
 
             glNormal3f(nx, ny, nz);
-            glTexCoord2f((float)i / sides, (float)t * 0.5f);
-            glVertex3fv(ring[t][i]);
-            glTexCoord2f((float)i / sides, (float)(t + 1) * 0.5f);
-            glVertex3fv(ring[t + 1][i]);
-            glTexCoord2f((float)(i + 1) / sides, (float)(t + 1) * 0.5f);
-            glVertex3fv(ring[t + 1][next]);
-            glTexCoord2f((float)(i + 1) / sides, (float)t * 0.5f);
-            glVertex3fv(ring[t][next]);
+            glTexCoord2f((float)i / sides, (float)t * 0.5f); glVertex3fv(ring[t][i]);
+            glTexCoord2f((float)i / sides, (float)(t + 1) * 0.5f); glVertex3fv(ring[t + 1][i]);
+            glTexCoord2f((float)(i + 1) / sides, (float)(t + 1) * 0.5f); glVertex3fv(ring[t + 1][next]);
+            glTexCoord2f((float)(i + 1) / sides, (float)t * 0.5f); glVertex3fv(ring[t][next]);
         }
     }
     glEnd();
@@ -214,14 +215,10 @@ void Rock::DrawPillar()
                 refX, 0.15f, refZ, nx, ny, nz);
 
             glNormal3f(nx, ny, nz);
-            glTexCoord2f((float)i / sides, (float)t * 0.6f);
-            glVertex3fv(ring[t][i]);
-            glTexCoord2f((float)i / sides, (float)(t + 1) * 0.6f);
-            glVertex3fv(ring[t + 1][i]);
-            glTexCoord2f((float)(i + 1) / sides, (float)(t + 1) * 0.6f);
-            glVertex3fv(ring[t + 1][next]);
-            glTexCoord2f((float)(i + 1) / sides, (float)t * 0.6f);
-            glVertex3fv(ring[t][next]);
+            glTexCoord2f((float)i / sides, (float)t * 0.6f); glVertex3fv(ring[t][i]);
+            glTexCoord2f((float)i / sides, (float)(t + 1) * 0.6f); glVertex3fv(ring[t + 1][i]);
+            glTexCoord2f((float)(i + 1) / sides, (float)(t + 1) * 0.6f); glVertex3fv(ring[t + 1][next]);
+            glTexCoord2f((float)(i + 1) / sides, (float)t * 0.6f); glVertex3fv(ring[t][next]);
         }
     }
     glEnd();
@@ -255,9 +252,7 @@ void Rock::DrawArch()
         float cy = archH * sinf(a) - 0.08f;
         float cz = 0.0f;
 
-        centers[i][0] = cx;
-        centers[i][1] = cy;
-        centers[i][2] = cz;
+        centers[i][0] = cx; centers[i][1] = cy; centers[i][2] = cz;
 
         float radX = -archH * cosf(a);
         float radY = archR * sinf(a);
@@ -291,14 +286,10 @@ void Rock::DrawArch()
                 midX, midY, midZ, nx, ny, nz);
 
             glNormal3f(nx, ny, nz);
-            glTexCoord2f((float)j / sides, (float)i / segs * 2.0f);
-            glVertex3fv(pts[i][j]);
-            glTexCoord2f((float)(j + 1) / sides, (float)i / segs * 2.0f);
-            glVertex3fv(pts[i][next]);
-            glTexCoord2f((float)(j + 1) / sides, (float)(i + 1) / segs * 2.0f);
-            glVertex3fv(pts[i + 1][next]);
-            glTexCoord2f((float)j / sides, (float)(i + 1) / segs * 2.0f);
-            glVertex3fv(pts[i + 1][j]);
+            glTexCoord2f((float)j / sides, (float)i / segs * 2.0f); glVertex3fv(pts[i][j]);
+            glTexCoord2f((float)(j + 1) / sides, (float)i / segs * 2.0f); glVertex3fv(pts[i][next]);
+            glTexCoord2f((float)(j + 1) / sides, (float)(i + 1) / segs * 2.0f); glVertex3fv(pts[i + 1][next]);
+            glTexCoord2f((float)j / sides, (float)(i + 1) / segs * 2.0f); glVertex3fv(pts[i + 1][j]);
         }
     }
     glEnd();
@@ -307,12 +298,11 @@ void Rock::DrawArch()
 void Rock::Draw()
 {
     if (!visible) return;
+    if (!textureLoaded) Init();
 
-    if (!textureLoaded) {
-        Init();
-    }
-
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_TEXTURE_BIT);
     glPushMatrix();
+
     glTranslatef(position[0], position[1], position[2]);
     glRotatef(rotation[0], 1.0f, 0.0f, 0.0f);
     glRotatef(rotation[1], 0.0f, 1.0f, 0.0f);
@@ -322,9 +312,11 @@ void Rock::Draw()
     GLfloat amb[] = { colorR * 0.45f, colorG * 0.45f, colorB * 0.45f, 1.0f };
     GLfloat diff[] = { colorR, colorG, colorB, 1.0f };
     GLfloat spec[] = { 0.06f, 0.06f, 0.06f, 1.0f };
+    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, amb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, diff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, spec);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 8);
 
     rockTex.Use();
@@ -337,6 +329,6 @@ void Rock::Draw()
     else if (shapeType == ROCK_PILLAR) DrawPillar();
     else                               DrawBoulder();
 
-    glDisable(GL_TEXTURE_2D);
     glPopMatrix();
+    glPopAttrib();
 }

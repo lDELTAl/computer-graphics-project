@@ -31,6 +31,7 @@ public:
     void Draw() override;
 
     void LoadTexture(const char* filename);
+    float GetCollisionRadius() const;
 
 private:
     GLTexture rockTex;

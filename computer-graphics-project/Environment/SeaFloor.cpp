@@ -32,7 +32,7 @@ void SeaFloor::LoadTexture(const char* filename)
         sandTex.Load((char*)filename);
     }
     else {
-        // لون رملي احتياطي بحال عدم وجود صورة textures/sand.bmp
+        // لون رملي احتياطي بحال عدم وجود textures/sand.bmp
         sandTex.BuildColorTexture(216, 194, 138);
     }
     textureLoaded = true;
@@ -42,7 +42,6 @@ float SeaFloor::GetHeight(float px, float pz)
 {
     float dist = sqrtf(px * px + pz * pz);
 
-    // تسطيح منطقة الساحة المركزية والممرات الأربعة عند y = 0
     float flatSquare = dist - 13.0f;
     float flatPathNS = SFMax(fabsf(px) - 4.5f, fabsf(pz) - 52.0f);
     float flatPathEW = SFMax(fabsf(pz) - 4.5f, fabsf(px) - 52.0f);
@@ -53,11 +52,9 @@ float SeaFloor::GetHeight(float px, float pz)
     if (blend > 1.0f) blend = 1.0f;
     blend = blend * blend * (3.0f - 2.0f * blend);
 
-    // تموّجات رملية ناعمة
     float dunes = 0.55f * sinf(px * 0.10f) * cosf(pz * 0.09f)
         + 0.30f * sinf((px + pz) * 0.06f);
 
-    // تلال بحرية خفيفة تحيط بحواف المدينة البعيدة
     float rim = 0.0f;
     if (dist > 52.0f) {
         float r = (dist - 52.0f) / 28.0f;
@@ -87,21 +84,18 @@ void SeaFloor::ComputeNormal(float px, float pz, float& nx, float& ny, float& nz
         nz /= len;
     }
     else {
-        nx = 0.0f;
-        ny = 1.0f;
-        nz = 0.0f;
+        nx = 0.0f; ny = 1.0f; nz = 0.0f;
     }
 }
 
 void SeaFloor::Draw()
 {
     if (!visible) return;
+    if (!textureLoaded) Init();
 
-    if (!textureLoaded) {
-        Init();
-    }
-
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_TEXTURE_BIT);
     glPushMatrix();
+
     glTranslatef(position[0], position[1], position[2]);
     glRotatef(rotation[0], 1.0f, 0.0f, 0.0f);
     glRotatef(rotation[1], 0.0f, 1.0f, 0.0f);
@@ -111,15 +105,17 @@ void SeaFloor::Draw()
     GLfloat sandAmb[] = { 0.40f, 0.36f, 0.28f, 1.0f };
     GLfloat sandDiff[] = { 0.85f, 0.78f, 0.58f, 1.0f };
     GLfloat sandSpec[] = { 0.08f, 0.08f, 0.06f, 1.0f };
+    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, sandAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, sandDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, sandSpec);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 5);
 
     sandTex.Use();
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glColor3f(1.0f, 1.0f, 1.0f);
+    glColor3f(0.85f, 0.78f, 0.58f);
 
     float halfW = width * 0.5f;
     float halfD = depth * 0.5f;
@@ -160,6 +156,6 @@ void SeaFloor::Draw()
     }
     glEnd();
 
-    glDisable(GL_TEXTURE_2D);
     glPopMatrix();
+    glPopAttrib();
 }

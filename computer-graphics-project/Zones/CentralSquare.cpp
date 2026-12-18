@@ -10,8 +10,7 @@ static const float SQ_PI = 3.14159265f;
 
 CentralSquare::CentralSquare()
     : plazaRadius(12.0f), pathLength(30.0f), pathWidth(6.4f),
-    autoAnimate(true), texturesLoaded(false),
-    animTime(0.0f), updatedExternally(false)
+    texturesLoaded(false), quadric(nullptr), animTime(0.0f)
 {
     InitDecorations();
     InitBubbles();
@@ -19,15 +18,60 @@ CentralSquare::CentralSquare()
 
 CentralSquare::CentralSquare(float pRadius, float pLen, float pWidth)
     : plazaRadius(pRadius), pathLength(pLen), pathWidth(pWidth),
-    autoAnimate(true), texturesLoaded(false),
-    animTime(0.0f), updatedExternally(false)
+    texturesLoaded(false), quadric(nullptr), animTime(0.0f)
 {
     InitDecorations();
     InitBubbles();
 }
 
+CentralSquare::CentralSquare(const CentralSquare& other)
+    : Object3D(other),
+    plazaRadius(other.plazaRadius), pathLength(other.pathLength), pathWidth(other.pathWidth),
+    tileTex(other.tileTex), pathTex(other.pathTex), texturesLoaded(other.texturesLoaded),
+    quadric(nullptr), borderRocks(other.borderRocks), borderCorals(other.borderCorals),
+    bubbles(other.bubbles), animTime(other.animTime)
+{
+}
+
+CentralSquare& CentralSquare::operator=(const CentralSquare& other)
+{
+    if (this != &other) {
+        Object3D::operator=(other);
+        plazaRadius = other.plazaRadius;
+        pathLength = other.pathLength;
+        pathWidth = other.pathWidth;
+        tileTex = other.tileTex;
+        pathTex = other.pathTex;
+        texturesLoaded = other.texturesLoaded;
+        borderRocks = other.borderRocks;
+        borderCorals = other.borderCorals;
+        bubbles = other.bubbles;
+        animTime = other.animTime;
+    }
+    return *this;
+}
+
+CentralSquare::~CentralSquare()
+{
+    if (quadric != nullptr) {
+        gluDeleteQuadric(quadric);
+        quadric = nullptr;
+    }
+}
+
+void CentralSquare::EnsureQuadric()
+{
+    if (quadric == nullptr) {
+        quadric = gluNewQuadric();
+        if (quadric != nullptr) {
+            gluQuadricNormals(quadric, GLU_SMOOTH);
+        }
+    }
+}
+
 void CentralSquare::Init()
 {
+    EnsureQuadric();
     LoadTextures("textures/square_tile.bmp", "textures/path.bmp");
     for (size_t i = 0; i < borderRocks.size(); i++) {
         borderRocks[i].Init();
@@ -35,6 +79,47 @@ void CentralSquare::Init()
     for (size_t i = 0; i < borderCorals.size(); i++) {
         borderCorals[i].Init();
     }
+}
+
+float CentralSquare::GetPlazaRadius() const { return plazaRadius; }
+
+float CentralSquare::GetFountainCollisionRadius() const
+{
+    float maxXZ = (scale[0] > scale[2]) ? scale[0] : scale[2];
+    return 3.55f * maxXZ;
+}
+
+const std::vector<Rock>& CentralSquare::GetBorderRocks() const { return borderRocks; }
+
+bool CentralSquare::IsPointBlocked(float px, float pz, float playerRadius) const
+{
+    float lx = px - position[0];
+    float lz = pz - position[2];
+
+    // 1. النافورة في الوسط
+    float fR = 3.55f + playerRadius;
+    if (lx * lx + lz * lz < fR * fR) return true;
+
+    // 2. الصخور حول الساحة
+    for (size_t i = 0; i < borderRocks.size(); i++) {
+        const float* rp = borderRocks[i].GetPosition();
+        float dx = lx - rp[0];
+        float dz = lz - rp[2];
+        float r = borderRocks[i].GetCollisionRadius() + playerRadius;
+        if (dx * dx + dz * dz < r * r) return true;
+    }
+
+    // 3. الأعمدة الثمانية على حافة الساحة
+    float anglesDeg[8] = { 22.0f, 68.0f, 112.0f, 158.0f, 202.0f, 248.0f, 292.0f, 338.0f };
+    float pR = 0.45f + playerRadius;
+    for (int i = 0; i < 8; i++) {
+        float rad = anglesDeg[i] * SQ_PI / 180.0f;
+        float dx = lx - (plazaRadius + 0.1f) * cosf(rad);
+        float dz = lz - (plazaRadius + 0.1f) * sinf(rad);
+        if (dx * dx + dz * dz < pR * pR) return true;
+    }
+
+    return false;
 }
 
 void CentralSquare::InitDecorations()
@@ -113,35 +198,21 @@ void CentralSquare::InitBubbles()
 void CentralSquare::LoadTextures(const char* tileFile, const char* pathFile)
 {
     FILE* f1 = (tileFile != NULL) ? fopen(tileFile, "rb") : NULL;
-    if (f1 != NULL) {
-        fclose(f1);
-        tileTex.Load((char*)tileFile);
-    }
-    else {
-        tileTex.BuildColorTexture(182, 194, 200);
-    }
+    if (f1 != NULL) { fclose(f1); tileTex.Load((char*)tileFile); }
+    else { tileTex.BuildColorTexture(182, 194, 200); }
 
     FILE* f2 = (pathFile != NULL) ? fopen(pathFile, "rb") : NULL;
-    if (f2 != NULL) {
-        fclose(f2);
-        pathTex.Load((char*)pathFile);
-    }
-    else {
-        pathTex.BuildColorTexture(142, 155, 168);
-    }
+    if (f2 != NULL) { fclose(f2); pathTex.Load((char*)pathFile); }
+    else { pathTex.BuildColorTexture(142, 155, 168); }
 
     texturesLoaded = true;
-}
-
-void CentralSquare::SetAutoAnimate(bool enabled)
-{
-    autoAnimate = enabled;
 }
 
 void CentralSquare::Update(float dt)
 {
     if (dt <= 0.0f) return;
-    updatedExternally = true;
+    if (dt > 0.1f) dt = 0.1f;
+
     animTime += dt;
     for (size_t i = 0; i < bubbles.size(); i++) {
         bubbles[i].height += bubbles[i].speed * dt;
@@ -155,95 +226,85 @@ void CentralSquare::DrawBox(float cx, float cy, float cz,
     float sx, float sy, float sz,
     float uScale, float vScale)
 {
-    float hx = sx * 0.5f;
-    float hy = sy * 0.5f;
-    float hz = sz * 0.5f;
+    float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
 
     glBegin(GL_QUADS);
-    // الأمام (+Z)
     glNormal3f(0.0f, 0.0f, 1.0f);
-    glTexCoord2f(0.0f, 0.0f);     glVertex3f(cx - hx, cy - hy, cz + hz);
-    glTexCoord2f(uScale, 0.0f);   glVertex3f(cx + hx, cy - hy, cz + hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz + hz);
+    glTexCoord2f(uScale, 0.0f); glVertex3f(cx + hx, cy - hy, cz + hz);
     glTexCoord2f(uScale, vScale); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glTexCoord2f(0.0f, vScale);   glVertex3f(cx - hx, cy + hy, cz + hz);
+    glTexCoord2f(0.0f, vScale); glVertex3f(cx - hx, cy + hy, cz + hz);
 
-    // الخلف (-Z)
     glNormal3f(0.0f, 0.0f, -1.0f);
-    glTexCoord2f(0.0f, 0.0f);     glVertex3f(cx + hx, cy - hy, cz - hz);
-    glTexCoord2f(uScale, 0.0f);   glVertex3f(cx - hx, cy - hy, cz - hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx + hx, cy - hy, cz - hz);
+    glTexCoord2f(uScale, 0.0f); glVertex3f(cx - hx, cy - hy, cz - hz);
     glTexCoord2f(uScale, vScale); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glTexCoord2f(0.0f, vScale);   glVertex3f(cx + hx, cy + hy, cz - hz);
+    glTexCoord2f(0.0f, vScale); glVertex3f(cx + hx, cy + hy, cz - hz);
 
-    // اليمين (+X)
     glNormal3f(1.0f, 0.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f);     glVertex3f(cx + hx, cy - hy, cz + hz);
-    glTexCoord2f(uScale, 0.0f);   glVertex3f(cx + hx, cy - hy, cz - hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx + hx, cy - hy, cz + hz);
+    glTexCoord2f(uScale, 0.0f); glVertex3f(cx + hx, cy - hy, cz - hz);
     glTexCoord2f(uScale, vScale); glVertex3f(cx + hx, cy + hy, cz - hz);
-    glTexCoord2f(0.0f, vScale);   glVertex3f(cx + hx, cy + hy, cz + hz);
+    glTexCoord2f(0.0f, vScale); glVertex3f(cx + hx, cy + hy, cz + hz);
 
-    // اليسار (-X)
     glNormal3f(-1.0f, 0.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f);     glVertex3f(cx - hx, cy - hy, cz - hz);
-    glTexCoord2f(uScale, 0.0f);   glVertex3f(cx - hx, cy - hy, cz + hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz - hz);
+    glTexCoord2f(uScale, 0.0f); glVertex3f(cx - hx, cy - hy, cz + hz);
     glTexCoord2f(uScale, vScale); glVertex3f(cx - hx, cy + hy, cz + hz);
-    glTexCoord2f(0.0f, vScale);   glVertex3f(cx - hx, cy + hy, cz - hz);
+    glTexCoord2f(0.0f, vScale); glVertex3f(cx - hx, cy + hy, cz - hz);
 
-    // الأعلى (+Y)
     glNormal3f(0.0f, 1.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f);     glVertex3f(cx - hx, cy + hy, cz + hz);
-    glTexCoord2f(uScale, 0.0f);   glVertex3f(cx + hx, cy + hy, cz + hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy + hy, cz + hz);
+    glTexCoord2f(uScale, 0.0f); glVertex3f(cx + hx, cy + hy, cz + hz);
     glTexCoord2f(uScale, vScale); glVertex3f(cx + hx, cy + hy, cz - hz);
-    glTexCoord2f(0.0f, vScale);   glVertex3f(cx - hx, cy + hy, cz - hz);
+    glTexCoord2f(0.0f, vScale); glVertex3f(cx - hx, cy + hy, cz - hz);
 
-    // الأسفل (-Y)
     glNormal3f(0.0f, -1.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f);     glVertex3f(cx - hx, cy - hy, cz - hz);
-    glTexCoord2f(uScale, 0.0f);   glVertex3f(cx + hx, cy - hy, cz - hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz - hz);
+    glTexCoord2f(uScale, 0.0f); glVertex3f(cx + hx, cy - hy, cz - hz);
     glTexCoord2f(uScale, vScale); glVertex3f(cx + hx, cy - hy, cz + hz);
-    glTexCoord2f(0.0f, vScale);   glVertex3f(cx - hx, cy - hy, cz + hz);
+    glTexCoord2f(0.0f, vScale); glVertex3f(cx - hx, cy - hy, cz + hz);
     glEnd();
 }
 
-void CentralSquare::DrawRingWall(GLUquadric* q, float innerR, float outerR,
-    float yBottom, float yTop, int slices)
+void CentralSquare::DrawRingWall(float innerR, float outerR, float yBottom, float yTop, int slices)
 {
     float h = yTop - yBottom;
-
     glPushMatrix();
     glTranslatef(0.0f, yBottom, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
 
-    gluQuadricOrientation(q, GLU_OUTSIDE);
-    gluCylinder(q, outerR, outerR, h, slices, 1);
+    gluQuadricOrientation(quadric, GLU_OUTSIDE);
+    gluCylinder(quadric, outerR, outerR, h, slices, 1);
 
-    gluQuadricOrientation(q, GLU_INSIDE);
-    gluCylinder(q, innerR, innerR, h, slices, 1);
+    gluQuadricOrientation(quadric, GLU_INSIDE);
+    gluCylinder(quadric, innerR, innerR, h, slices, 1);
 
-    gluQuadricOrientation(q, GLU_OUTSIDE);
+    gluQuadricOrientation(quadric, GLU_OUTSIDE);
     glTranslatef(0.0f, 0.0f, h);
-    gluDisk(q, innerR, outerR, slices, 1);
+    gluDisk(quadric, innerR, outerR, slices, 1);
 
     glPopMatrix();
 }
 
-void CentralSquare::DrawPlazaFloor(GLUquadric* q)
+void CentralSquare::DrawPlazaFloor()
 {
     const int slices = 36;
-
     GLfloat amb[] = { 0.35f, 0.38f, 0.42f, 1.0f };
     GLfloat diff[] = { 0.78f, 0.84f, 0.88f, 1.0f };
     GLfloat spec[] = { 0.15f, 0.16f, 0.18f, 1.0f };
+    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, amb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, diff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, spec);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 12);
 
     tileTex.Use();
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glColor3f(1.0f, 1.0f, 1.0f);
+    glColor3f(0.78f, 0.84f, 0.88f);
 
-    // لف عكس عقارب الساعة من الأعلى (+Y) حتى تتجه الوجوه لأعلى
     glBegin(GL_TRIANGLE_FAN);
     glNormal3f(0.0f, 1.0f, 0.0f);
     glTexCoord2f(0.0f, 0.0f);
@@ -267,8 +328,8 @@ void CentralSquare::DrawPlazaFloor(GLUquadric* q)
     glPushMatrix();
     glTranslatef(0.0f, 0.10f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluQuadricOrientation(q, GLU_OUTSIDE);
-    gluDisk(q, 4.4f, 5.4f, slices, 1);
+    gluQuadricOrientation(quadric, GLU_OUTSIDE);
+    gluDisk(quadric, 4.4f, 5.4f, slices, 1);
     glPopMatrix();
 
     GLfloat rimAmb[] = { 0.28f, 0.30f, 0.34f, 1.0f };
@@ -277,7 +338,7 @@ void CentralSquare::DrawPlazaFloor(GLUquadric* q)
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, rimDiff);
     glColor3f(0.56f, 0.60f, 0.65f);
 
-    DrawRingWall(q, plazaRadius - 0.15f, plazaRadius + 0.55f, 0.0f, 0.16f, slices);
+    DrawRingWall(plazaRadius - 0.15f, plazaRadius + 0.55f, 0.0f, 0.16f, slices);
 }
 
 void CentralSquare::DrawEdgePillars()
@@ -294,13 +355,12 @@ void CentralSquare::DrawEdgePillars()
         float rad = anglesDeg[i] * SQ_PI / 180.0f;
         float px = (plazaRadius + 0.1f) * cosf(rad);
         float pz = (plazaRadius + 0.1f) * sinf(rad);
-
         DrawBox(px, 0.45f, pz, 0.65f, 0.90f, 0.65f);
         DrawBox(px, 0.96f, pz, 0.85f, 0.14f, 0.85f);
     }
 }
 
-void CentralSquare::DrawPathway(GLUquadric* q, float startDist, float length, float width,
+void CentralSquare::DrawPathway(float startDist, float length, float width,
     float markerR, float markerG, float markerB)
 {
     float endDist = startDist + length;
@@ -317,7 +377,7 @@ void CentralSquare::DrawPathway(GLUquadric* q, float startDist, float length, fl
     pathTex.Use();
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glColor3f(1.0f, 1.0f, 1.0f);
+    glColor3f(0.66f, 0.72f, 0.78f);
 
     glBegin(GL_QUADS);
     glNormal3f(0.0f, 1.0f, 0.0f);
@@ -344,74 +404,72 @@ void CentralSquare::DrawPathway(GLUquadric* q, float startDist, float length, fl
         DrawBox(0.0f, 0.065f, -d, 1.1f, 0.03f, 1.6f);
     }
 
+    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     for (int side = -1; side <= 1; side += 2) {
         float px = side * (halfW + 0.45f);
         float pz = -(startDist + 1.2f);
 
         glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, cDiff);
+        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
         glColor3f(0.52f, 0.56f, 0.62f);
         DrawBox(px, 0.90f, pz, 0.45f, 1.80f, 0.45f);
 
         GLfloat emit[] = { markerR * 0.55f, markerG * 0.55f, markerB * 0.55f, 1.0f };
         GLfloat mDiff[] = { markerR, markerG, markerB, 1.0f };
-        GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
         glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, mDiff);
         glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, emit);
         glColor3f(markerR, markerG, markerB);
 
         glPushMatrix();
         glTranslatef(px, 2.02f, pz);
-        gluQuadricOrientation(q, GLU_OUTSIDE);
-        gluSphere(q, 0.28, 12, 10);
+        gluQuadricOrientation(quadric, GLU_OUTSIDE);
+        gluSphere(quadric, 0.28, 12, 10);
         glPopMatrix();
 
         glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     }
 }
 
-void CentralSquare::DrawAllPathways(GLUquadric* q)
+void CentralSquare::DrawAllPathways()
 {
     float start = plazaRadius - 0.35f;
 
-    // 1. الممر الشمالي (-Z): حي المنازل (HouseDistrict) - برتقالي ذهبي
     glPushMatrix();
-    glRotatef(0.0f, 0.0f, 1.0f, 0.0f);
-    DrawPathway(q, start, pathLength, pathWidth, 1.00f, 0.72f, 0.16f);
+    DrawPathway(start, pathLength, pathWidth, 1.00f, 0.72f, 0.16f); // -Z: HouseDistrict
     glPopMatrix();
 
-    // 2. الممر الشرقي (+X): المطعم البحري (Restaurant) - أحمر مرجاني
     glPushMatrix();
     glRotatef(-90.0f, 0.0f, 1.0f, 0.0f);
-    DrawPathway(q, start, pathLength, pathWidth, 0.95f, 0.28f, 0.24f);
+    DrawPathway(start, pathLength, pathWidth, 0.95f, 0.28f, 0.24f); // +X: Restaurant
     glPopMatrix();
 
-    // 3. الممر الغربي (-X): حديقة قناديل البحر (JellyfishPark) - بنفسجي وردي
     glPushMatrix();
     glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
-    DrawPathway(q, start, pathLength, pathWidth, 0.88f, 0.34f, 0.88f);
+    DrawPathway(start, pathLength, pathWidth, 0.88f, 0.34f, 0.88f); // -X: JellyfishPark
     glPopMatrix();
 
-    // 4. الممر الجنوبي (+Z): الميناء البحري ومنصة الصاروخ (SeaPort / RocketPlatform) - أزرق سماوي
     glPushMatrix();
     glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
-    DrawPathway(q, start, pathLength, pathWidth, 0.20f, 0.78f, 0.98f);
+    DrawPathway(start, pathLength, pathWidth, 0.20f, 0.78f, 0.98f); // +Z: SeaPort / RocketPlatform
     glPopMatrix();
 }
 
-void CentralSquare::DrawFountainOpaque(GLUquadric* q)
+void CentralSquare::DrawFountainOpaque()
 {
     const int slices = 28;
-
     GLfloat stAmb[] = { 0.30f, 0.34f, 0.38f, 1.0f };
     GLfloat stDiff[] = { 0.68f, 0.74f, 0.78f, 1.0f };
     GLfloat stSpec[] = { 0.25f, 0.28f, 0.30f, 1.0f };
+    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
+
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, stAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, stDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, stSpec);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 20);
     glColor3f(0.68f, 0.74f, 0.78f);
 
-    DrawRingWall(q, 2.95f, 3.45f, 0.08f, 0.78f, slices);
+    DrawRingWall(2.95f, 3.45f, 0.08f, 0.78f, slices);
 
     GLfloat poolAmb[] = { 0.05f, 0.20f, 0.28f, 1.0f };
     GLfloat poolDiff[] = { 0.10f, 0.42f, 0.56f, 1.0f };
@@ -422,8 +480,8 @@ void CentralSquare::DrawFountainOpaque(GLUquadric* q)
     glPushMatrix();
     glTranslatef(0.0f, 0.14f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluQuadricOrientation(q, GLU_OUTSIDE);
-    gluDisk(q, 0.0f, 3.05f, slices, 1);
+    gluQuadricOrientation(quadric, GLU_OUTSIDE);
+    gluDisk(quadric, 0.0f, 3.05f, slices, 1);
     glPopMatrix();
 
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, stAmb);
@@ -433,68 +491,67 @@ void CentralSquare::DrawFountainOpaque(GLUquadric* q)
     glPushMatrix();
     glTranslatef(0.0f, 0.12f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(q, 0.75f, 0.42f, 1.75f, 18, 1);
+    gluCylinder(quadric, 0.75f, 0.42f, 1.75f, 18, 1);
     glPopMatrix();
 
     glPushMatrix();
     glTranslatef(0.0f, 1.65f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(q, 0.42f, 1.38f, 0.35f, 22, 1);
+    gluCylinder(quadric, 0.42f, 1.38f, 0.35f, 22, 1);
     glPopMatrix();
-    DrawRingWall(q, 1.18f, 1.38f, 1.98f, 2.20f, 22);
+    DrawRingWall(1.18f, 1.38f, 1.98f, 2.20f, 22);
 
     glPushMatrix();
     glTranslatef(0.0f, 2.00f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(q, 0.34f, 0.18f, 0.65f, 16, 1);
+    gluCylinder(quadric, 0.34f, 0.18f, 0.65f, 16, 1);
     glPopMatrix();
 
     GLfloat pearlEmit[] = { 0.25f, 0.65f, 0.75f, 1.0f };
     GLfloat pearlDiff[] = { 0.65f, 0.95f, 1.00f, 1.0f };
-    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, pearlDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, pearlEmit);
     glColor3f(0.65f, 0.95f, 1.00f);
 
     glPushMatrix();
     glTranslatef(0.0f, 2.85f + 0.10f * sinf(animTime * 2.0f), 0.0f);
-    gluSphere(q, 0.34, 16, 12);
+    gluSphere(quadric, 0.34, 16, 12);
     glPopMatrix();
 
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
 }
 
-void CentralSquare::DrawFountainTransparent(GLUquadric* q)
+void CentralSquare::DrawFountainTransparent()
 {
     glDisable(GL_TEXTURE_2D);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
 
-    // 1. سطح الماء الشفاف داخل الحوض السفلي والطبق العلوي
     GLfloat waterAmb[] = { 0.12f, 0.45f, 0.58f, 0.52f };
     GLfloat waterDiff[] = { 0.22f, 0.78f, 0.95f, 0.52f };
     GLfloat waterSpec[] = { 0.85f, 0.95f, 1.00f, 0.75f };
+    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, waterAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, waterDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, waterSpec);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 80);
     glColor4f(0.22f, 0.78f, 0.95f, 0.52f);
 
     glPushMatrix();
     glTranslatef(0.0f, 0.62f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluQuadricOrientation(q, GLU_OUTSIDE);
-    gluDisk(q, 0.0f, 2.98f, 28, 1);
+    gluQuadricOrientation(quadric, GLU_OUTSIDE);
+    gluDisk(quadric, 0.0f, 2.98f, 28, 1);
     glPopMatrix();
 
     glPushMatrix();
     glTranslatef(0.0f, 2.10f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluDisk(q, 0.0f, 1.20f, 22, 1);
+    gluDisk(quadric, 0.0f, 1.20f, 22, 1);
     glPopMatrix();
 
-    // 2. عمود رذاذ فقاعات خفيف فوق الفوهة
     GLfloat sprayDiff[] = { 0.65f, 0.95f, 1.00f, 0.22f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, sprayDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, sprayDiff);
@@ -503,13 +560,11 @@ void CentralSquare::DrawFountainTransparent(GLUquadric* q)
     glPushMatrix();
     glTranslatef(0.0f, 2.65f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(q, 0.14f, 0.65f, 1.45f, 16, 1);
+    gluCylinder(quadric, 0.14f, 0.65f, 1.45f, 16, 1);
     glPopMatrix();
 
-    // 3. الفقاعات الصاعدة المتحركة
     GLfloat bubDiff[] = { 0.75f, 0.96f, 1.00f, 0.46f };
     GLfloat bubEmit[] = { 0.18f, 0.36f, 0.42f, 0.45f };
-    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, bubDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, bubDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, bubEmit);
@@ -522,7 +577,7 @@ void CentralSquare::DrawFountainTransparent(GLUquadric* q)
 
         glPushMatrix();
         glTranslatef(b.xOffset + swayX, b.height, b.zOffset + swayZ);
-        gluSphere(q, b.radius, 10, 8);
+        gluSphere(quadric, b.radius, 10, 8);
         glPopMatrix();
     }
 
@@ -534,50 +589,34 @@ void CentralSquare::DrawFountainTransparent(GLUquadric* q)
 void CentralSquare::Draw()
 {
     if (!visible) return;
+    if (!texturesLoaded) LoadTextures("textures/square_tile.bmp", "textures/path.bmp");
+    EnsureQuadric();
+    if (quadric == nullptr) return;
 
-    if (!texturesLoaded) {
-        LoadTextures("textures/square_tile.bmp", "textures/path.bmp");
-    }
-
-    if (autoAnimate && !updatedExternally) {
-        animTime += 0.025f;
-        for (size_t i = 0; i < bubbles.size(); i++) {
-            bubbles[i].height += bubbles[i].speed * 0.025f;
-            if (bubbles[i].height > 7.4f) {
-                bubbles[i].height = 0.65f;
-            }
-        }
-    }
-
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_DEPTH_BUFFER_BIT |
+        GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT | GL_TEXTURE_BIT);
     glPushMatrix();
+
     glTranslatef(position[0], position[1], position[2]);
     glRotatef(rotation[0], 1.0f, 0.0f, 0.0f);
     glRotatef(rotation[1], 0.0f, 1.0f, 0.0f);
     glRotatef(rotation[2], 0.0f, 0.0f, 1.0f);
     glScalef(scale[0], scale[1], scale[2]);
 
-    GLUquadric* q = gluNewQuadric();
-    if (q != NULL) {
-        gluQuadricNormals(q, GLU_SMOOTH);
+    DrawPlazaFloor();
+    DrawEdgePillars();
+    DrawAllPathways();
+    DrawFountainOpaque();
 
-        // رسم جميع الأجزاء المعتمة أولاً
-        DrawPlazaFloor(q);
-        DrawEdgePillars();
-        DrawAllPathways(q);
-        DrawFountainOpaque(q);
-
-        for (size_t i = 0; i < borderRocks.size(); i++) {
-            borderRocks[i].Draw();
-        }
-        for (size_t i = 0; i < borderCorals.size(); i++) {
-            borderCorals[i].Draw();
-        }
-
-        // رسم الماء والفقاعات الشفافة في النهاية
-        DrawFountainTransparent(q);
-
-        gluDeleteQuadric(q);
+    for (size_t i = 0; i < borderRocks.size(); i++) {
+        borderRocks[i].Draw();
+    }
+    for (size_t i = 0; i < borderCorals.size(); i++) {
+        borderCorals[i].Draw();
     }
 
+    DrawFountainTransparent();
+
     glPopMatrix();
+    glPopAttrib();
 }

@@ -1,10 +1,32 @@
 ﻿#pragma once
+#include <vector>
+#include "../Environment/SeaFloor.h"
+#include "../Environment/Rock.h"
+#include "../Environment/Coral.h"
+#include "../Environment/Bubble.h"
+#include "../Environment/WaterEffect.h"
+#include "../Zones/CentralSquare.h"
 
 class SceneManager
 {
 public:
+    SceneManager();
+
     void Init();
     void Update(float deltaTime);
     void Draw();
-};
 
+    const CentralSquare& GetCentralSquare() const;
+    const std::vector<Rock>& GetRocks() const;
+
+private:
+    SeaFloor seaFloor;
+    CentralSquare centralSquare;
+    Bubble bubbles;
+    WaterEffect waterEffect;
+
+    std::vector<Rock> rocks;
+    std::vector<Coral> corals;
+
+    void SetupLighting();
+};

@@ -5,35 +5,79 @@ static const float CORAL_PI = 3.14159265f;
 
 Coral::Coral()
     : coralType(CORAL_BRANCH), size(1.0f),
-    colorR(1.0f), colorG(0.35f), colorB(0.55f), seed(1)
+    colorR(1.0f), colorG(0.35f), colorB(0.55f),
+    seed(1), quadric(nullptr)
 {
 }
 
 Coral::Coral(float px, float py, float pz, float s, int type,
     float r, float g, float b, int sd)
-    : coralType(type), size(s), colorR(r), colorG(g), colorB(b), seed(sd)
+    : coralType(type), size(s),
+    colorR(r), colorG(g), colorB(b),
+    seed(sd), quadric(nullptr)
 {
     SetPosition(px, py, pz);
 }
 
+Coral::Coral(const Coral& other)
+    : Object3D(other),
+    coralType(other.coralType), size(other.size),
+    colorR(other.colorR), colorG(other.colorG), colorB(other.colorB),
+    seed(other.seed), quadric(nullptr)
+{
+}
+
+Coral& Coral::operator=(const Coral& other)
+{
+    if (this != &other) {
+        Object3D::operator=(other);
+        coralType = other.coralType;
+        size = other.size;
+        colorR = other.colorR;
+        colorG = other.colorG;
+        colorB = other.colorB;
+        seed = other.seed;
+    }
+    return *this;
+}
+
+Coral::~Coral()
+{
+    if (quadric != nullptr) {
+        gluDeleteQuadric(quadric);
+        quadric = nullptr;
+    }
+}
+
+void Coral::EnsureQuadric()
+{
+    if (quadric == nullptr) {
+        quadric = gluNewQuadric();
+        if (quadric != nullptr) {
+            gluQuadricNormals(quadric, GLU_SMOOTH);
+        }
+    }
+}
+
 void Coral::Init()
 {
+    EnsureQuadric();
 }
 
 void Coral::Update(float)
 {
 }
 
-void Coral::DrawBranchRecursive(GLUquadric* q, float length, float radius, int depth, float angleSeed)
+void Coral::DrawBranchRecursive(float length, float radius, int depth, float angleSeed)
 {
     glPushMatrix();
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(q, radius, radius * 0.72f, length, 8, 1);
+    gluCylinder(quadric, radius, radius * 0.72f, length, 8, 1);
     glPopMatrix();
 
     glPushMatrix();
     glTranslatef(0.0f, length, 0.0f);
-    gluSphere(q, radius * 0.80f, 8, 6);
+    gluSphere(quadric, radius * 0.80f, 8, 6);
 
     if (depth > 0) {
         int branches = (depth == 2) ? 3 : 2;
@@ -43,14 +87,14 @@ void Coral::DrawBranchRecursive(GLUquadric* q, float length, float radius, int d
             glPushMatrix();
             glRotatef(yaw, 0.0f, 1.0f, 0.0f);
             glRotatef(tilt, 0.0f, 0.0f, 1.0f);
-            DrawBranchRecursive(q, length * 0.72f, radius * 0.68f, depth - 1, angleSeed + i + 1.3f);
+            DrawBranchRecursive(length * 0.72f, radius * 0.68f, depth - 1, angleSeed + i + 1.3f);
             glPopMatrix();
         }
     }
     glPopMatrix();
 }
 
-void Coral::DrawTubeCluster(GLUquadric* q)
+void Coral::DrawTubeCluster()
 {
     const int count = 6;
     float s = (float)seed;
@@ -76,16 +120,16 @@ void Coral::DrawTubeCluster(GLUquadric* q)
 
         glPushMatrix();
         glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-        gluCylinder(q, baseR, topR, h, 10, 1);
+        gluCylinder(quadric, baseR, topR, h, 10, 1);
 
         glTranslatef(0.0f, 0.0f, h);
-        gluDisk(q, topR * 0.62f, topR, 10, 1);
+        gluDisk(quadric, topR * 0.62f, topR, 10, 1);
 
         GLfloat holeDiff[] = { colorR * 0.25f, colorG * 0.25f, colorB * 0.25f, 1.0f };
         glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, holeDiff);
         glColor3f(colorR * 0.25f, colorG * 0.25f, colorB * 0.25f);
         glTranslatef(0.0f, 0.0f, -0.04f);
-        gluDisk(q, 0.0f, topR * 0.65f, 10, 1);
+        gluDisk(quadric, 0.0f, topR * 0.65f, 10, 1);
         glPopMatrix();
 
         glPopMatrix();
@@ -128,11 +172,11 @@ void Coral::DrawBrainCoral()
     glEnd();
 }
 
-void Coral::DrawFanCoral(GLUquadric* q)
+void Coral::DrawFanCoral()
 {
     glPushMatrix();
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(q, size * 0.10f, size * 0.07f, size * 0.45f, 8, 1);
+    gluCylinder(quadric, size * 0.10f, size * 0.07f, size * 0.45f, 8, 1);
     glPopMatrix();
 
     const int blades = 3;
@@ -161,8 +205,12 @@ void Coral::DrawFanCoral(GLUquadric* q)
 void Coral::Draw()
 {
     if (!visible) return;
+    EnsureQuadric();
+    if (quadric == nullptr) return;
 
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_TEXTURE_BIT);
     glPushMatrix();
+
     glTranslatef(position[0], position[1], position[2]);
     glRotatef(rotation[0], 1.0f, 0.0f, 0.0f);
     glRotatef(rotation[1], 0.0f, 1.0f, 0.0f);
@@ -174,23 +222,19 @@ void Coral::Draw()
     GLfloat amb[] = { colorR * 0.42f, colorG * 0.42f, colorB * 0.42f, 1.0f };
     GLfloat diff[] = { colorR, colorG, colorB, 1.0f };
     GLfloat spec[] = { 0.18f, 0.18f, 0.18f, 1.0f };
+    GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, amb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, diff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, spec);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 16);
     glColor3f(colorR, colorG, colorB);
 
-    GLUquadric* q = gluNewQuadric();
-    if (q != NULL) {
-        gluQuadricNormals(q, GLU_SMOOTH);
-
-        if (coralType == CORAL_TUBE)       DrawTubeCluster(q);
-        else if (coralType == CORAL_BRAIN) DrawBrainCoral();
-        else if (coralType == CORAL_FAN)   DrawFanCoral(q);
-        else                               DrawBranchRecursive(q, size * 0.85f, size * 0.12f, 2, (float)seed);
-
-        gluDeleteQuadric(q);
-    }
+    if (coralType == CORAL_TUBE)       DrawTubeCluster();
+    else if (coralType == CORAL_BRAIN) DrawBrainCoral();
+    else if (coralType == CORAL_FAN)   DrawFanCoral();
+    else                               DrawBranchRecursive(size * 0.85f, size * 0.12f, 2, (float)seed);
 
     glPopMatrix();
+    glPopAttrib();
 }

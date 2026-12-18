@@ -1,9 +1,8 @@
-
 #include <windows.h>		// Header File For Windows
 #include <gl.h>			// Header File For The OpenGL32 Library
 #include <glu.h>			// Header File For The GLu32 Library
 #include <cmath>
-#include "Environment/TestScene.h"
+#include "Core/SceneManager.h"
 #include "Systems/Camera.h"
 
 #pragma comment(lib, "opengl32.lib") // to link OpenGL 
@@ -18,7 +17,7 @@ bool	keys[256];			// Array Used For The Keyboard Routine
 bool	active = TRUE;			// Window Active Flag Set To TRUE By Default
 bool	fullscreen = FALSE;	// Fullscreen Flag Set To Fullscreen Mode By Default
 
-TestScene testScene;
+SceneManager sceneManager;
 Camera camera;
 
 void SetGameCursorVisible(bool visible)
@@ -55,7 +54,7 @@ GLvoid ReSizeGLScene(GLsizei width, GLsizei height)		// Resize And Initialize Th
 	glLoadIdentity();									// Reset The Projection Matrix
 
 	// Calculate The Aspect Ratio Of The Window
-	gluPerspective(45.0f, (GLfloat)width / (GLfloat)height, 0.1f, 100.0f);
+	gluPerspective(45.0f, (GLfloat)width / (GLfloat)height, 0.1f, 300.0f);
 
 	glMatrixMode(GL_MODELVIEW);							// Select The Modelview Matrix
 	glLoadIdentity();									// Reset The Modelview Matrix
@@ -65,11 +64,15 @@ GLvoid ReSizeGLScene(GLsizei width, GLsizei height)		// Resize And Initialize Th
 int InitGL(GLvoid)										// All Setup For OpenGL Goes Here
 {
 	glShadeModel(GL_SMOOTH);							// Enable Smooth Shading
-	glClearColor(0.0f, 0.0f, 0.0f, 0.5f);				// Black Background
+	glClearColor(0.04f, 0.24f, 0.40f, 1.0f);			// Underwater Background
 	glClearDepth(1.0f);									// Depth Buffer Setup
 	glEnable(GL_DEPTH_TEST);							// Enables Depth Testing
 	glDepthFunc(GL_LEQUAL);								// The Type Of Depth Testing To Do
+	glEnable(GL_NORMALIZE);
+	glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_TRUE);
 	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);	// Really Nice Perspective Calculations
+
+	sceneManager.Init();
 
 	return TRUE;										// Initialization Went OK
 }
@@ -81,9 +84,8 @@ int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
 	camera.Update(keys, 0.016f);
 	camera.ApplyView();
 
-	// Temporary underwater test scene for camera and movement testing.
-	testScene.Draw();
-	//.....
+	sceneManager.Update(0.016f);
+	sceneManager.Draw();
 
 	return TRUE;
 }
@@ -92,9 +94,9 @@ GLvoid KillGLWindow(GLvoid)								// Properly Kill The Window
 {
 	if (fullscreen)										// Are We In Fullscreen Mode?
 	{
-			ChangeDisplaySettings(NULL, 0);					// If So Switch Back To The Desktop
-		}
-		SetGameCursorVisible(true);
+		ChangeDisplaySettings(NULL, 0);					// If So Switch Back To The Desktop
+	}
+	SetGameCursorVisible(true);
 
 	if (hRC)											// Do We Have A Rendering Context?
 	{
@@ -128,13 +130,6 @@ GLvoid KillGLWindow(GLvoid)								// Properly Kill The Window
 		hInstance = NULL;									// Set hInstance To NULL
 	}
 }
-
-/*	This Code Creates Our OpenGL Window.  Parameters Are:					*
-*	title			- Title To Appear At The Top Of The Window				*
-*	width			- Width Of The GL Window Or Fullscreen Mode				*
-*	height			- Height Of The GL Window Or Fullscreen Mode			*
-*	bits			- Number Of Bits To Use For Color (8/16/24/32)			*
-*	fullscreenflag	- Use Fullscreen Mode (TRUE) Or Windowed Mode (FALSE)	*/
 
 BOOL CreateGLWindow(char* title, int width, int height, int bits, bool fullscreenflag)
 {
@@ -178,17 +173,14 @@ BOOL CreateGLWindow(char* title, int width, int height, int bits, bool fullscree
 		dmScreenSettings.dmBitsPerPel = bits;					// Selected Bits Per Pixel
 		dmScreenSettings.dmFields = DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT;
 
-		// Try To Set Selected Mode And Get Results.  NOTE: CDS_FULLSCREEN Gets Rid Of Start Bar.
 		if (ChangeDisplaySettings(&dmScreenSettings, CDS_FULLSCREEN) != DISP_CHANGE_SUCCESSFUL)
 		{
-			// If The Mode Fails, Offer Two Options.  Quit Or Use Windowed Mode.
 			if (MessageBox(NULL, "The Requested Fullscreen Mode Is Not Supported By\nYour Video Card. Use Windowed Mode Instead?", "GL template", MB_YESNO | MB_ICONEXCLAMATION) == IDYES)
 			{
 				fullscreen = FALSE;		// Windowed Mode Selected.  Fullscreen = FALSE
 			}
 			else
 			{
-				// Pop Up A Message Box Letting User Know The Program Is Closing.
 				MessageBox(NULL, "Program Will Now Close.", "ERROR", MB_OK | MB_ICONSTOP);
 				return FALSE;									// Return FALSE
 			}
@@ -205,12 +197,11 @@ BOOL CreateGLWindow(char* title, int width, int height, int bits, bool fullscree
 	{
 		dwExStyle = WS_EX_APPWINDOW | WS_EX_WINDOWEDGE;			// Window Extended Style
 		dwStyle = WS_OVERLAPPEDWINDOW;							// Windows Style
-			SetGameCursorVisible(false);
+		SetGameCursorVisible(false);
 	}
 
 	AdjustWindowRectEx(&WindowRect, dwStyle, FALSE, dwExStyle);		// Adjust Window To True Requested Size
 
-	// Create The Window
 	if (!(hWnd = CreateWindowEx(dwExStyle,							// Extended Style For The Window
 		"OpenGL",							// Class Name
 		title,								// Window Title
@@ -289,9 +280,9 @@ BOOL CreateGLWindow(char* title, int width, int height, int bits, bool fullscree
 
 	ShowWindow(hWnd, SW_SHOW);						// Show The Window
 	SetForegroundWindow(hWnd);						// Slightly Higher Priority
-		SetFocus(hWnd);									// Sets Keyboard Focus To The Window
-		RegisterRawMouse(hWnd);
-		ReSizeGLScene(width, height);					// Set Up Our Perspective GL Screen
+	SetFocus(hWnd);									// Sets Keyboard Focus To The Window
+	RegisterRawMouse(hWnd);
+	ReSizeGLScene(width, height);					// Set Up Our Perspective GL Screen
 
 	if (!InitGL())									// Initialize Our Newly Created GL Window
 	{
@@ -352,24 +343,24 @@ LRESULT CALLBACK WndProc(HWND	hWnd,			// Handle For This Window
 		keys[wParam] = FALSE;					// If So, Mark It As FALSE
 		return 0;								// Jump Back
 	}
-		case WM_INPUT:
+	case WM_INPUT:
+	{
+		UINT size = sizeof(RAWINPUT);
+		RAWINPUT input;
+		if (GetRawInputData((HRAWINPUT)lParam, RID_INPUT, &input, &size,
+			sizeof(RAWINPUTHEADER)) != (UINT)-1 &&
+			input.header.dwType == RIM_TYPEMOUSE && active)
 		{
-			UINT size = sizeof(RAWINPUT);
-			RAWINPUT input;
-			if (GetRawInputData((HRAWINPUT)lParam, RID_INPUT, &input, &size,
-				sizeof(RAWINPUTHEADER)) != (UINT)-1 &&
-				input.header.dwType == RIM_TYPEMOUSE && active)
+			const RAWMOUSE& mouse = input.data.mouse;
+			if ((mouse.usFlags & MOUSE_MOVE_ABSOLUTE) == 0)
 			{
-				const RAWMOUSE& mouse = input.data.mouse;
-				if ((mouse.usFlags & MOUSE_MOVE_ABSOLUTE) == 0)
-				{
-					// Read relative deltas directly. The Windows cursor is never moved.
-						camera.Rotate((float)-mouse.lLastX * 0.08f,
-							(float)-mouse.lLastY * 0.08f);
-				}
+				// Read relative deltas directly. The Windows cursor is never moved.
+				camera.Rotate((float)-mouse.lLastX * 0.08f,
+					(float)-mouse.lLastY * 0.08f);
 			}
-			return 0;
 		}
+		return 0;
+	}
 
 	case WM_SIZE:								// Resize The OpenGL Window
 	{
@@ -390,17 +381,13 @@ int WINAPI WinMain(HINSTANCE	hInstance,			// Instance
 	MSG		msg;									// Windows Message Structure
 	BOOL	done = FALSE;								// Bool Variable To Exit Loop
 
-	// Ask The User Which Screen Mode They Prefer
-	//if (MessageBox(NULL,"Would You Like To Run In Fullscreen Mode?", "Start FullScreen?",MB_YESNO|MB_ICONQUESTION)==IDNO)
-		{
-			fullscreen = TRUE;							// Fullscreen Mode
-		}
+	fullscreen = TRUE;							// Fullscreen Mode
 
-		const int screenWidth = GetSystemMetrics(SM_CXSCREEN);
-		const int screenHeight = GetSystemMetrics(SM_CYSCREEN);
+	const int screenWidth = GetSystemMetrics(SM_CXSCREEN);
+	const int screenHeight = GetSystemMetrics(SM_CYSCREEN);
 
-		// Create Our OpenGL Window at the actual screen resolution.
-		if (!CreateGLWindow((char*)"Example", screenWidth, screenHeight, 32, fullscreen))
+	// Create Our OpenGL Window at the actual screen resolution.
+	if (!CreateGLWindow((char*)"Underwater World", screenWidth, screenHeight, 32, fullscreen))
 	{
 		return 0;									// Quit If Window Was Not Created
 	}
@@ -421,7 +408,6 @@ int WINAPI WinMain(HINSTANCE	hInstance,			// Instance
 		}
 		else										// If There Are No Messages
 		{
-			// Draw The Scene.  Watch For ESC Key And Quit Messages From DrawGLScene()
 			if (active)								// Program Active?
 			{
 				if (keys[VK_ESCAPE])				// Was ESC Pressed?
@@ -440,10 +426,9 @@ int WINAPI WinMain(HINSTANCE	hInstance,			// Instance
 				keys[VK_F1] = FALSE;					// If So Make Key FALSE
 				KillGLWindow();						// Kill Our Current Window
 				fullscreen = !fullscreen;				// Toggle Fullscreen / Windowed Mode
-					// Recreate Our OpenGL Window using the matching screen/window size.
-					const int newWidth = fullscreen ? GetSystemMetrics(SM_CXSCREEN) : 640;
-					const int newHeight = fullscreen ? GetSystemMetrics(SM_CYSCREEN) : 480;
-					if (!CreateGLWindow((char*)"OpenGL template", newWidth, newHeight, 32, fullscreen))
+				const int newWidth = fullscreen ? GetSystemMetrics(SM_CXSCREEN) : 640;
+				const int newHeight = fullscreen ? GetSystemMetrics(SM_CYSCREEN) : 480;
+				if (!CreateGLWindow((char*)"Underwater World", newWidth, newHeight, 32, fullscreen))
 				{
 					return 0;						// Quit If Window Was Not Created
 				}
@@ -455,9 +440,3 @@ int WINAPI WinMain(HINSTANCE	hInstance,			// Instance
 	KillGLWindow();									// Kill The Window
 	return (msg.wParam);							// Exit The Program
 }
-
-
-
-
-
-
