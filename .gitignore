@@ -1,0 +1,22 @@
+# Visual Studio user and cache files
+.vs/
+*.user
+*.suo
+
+# Build outputs
+x64/
+Win32/
+Debug/
+Release/
+
+# Intermediate build files
+[Bb]in/
+[Oo]bj/
+*.tlog/
+*.pdb
+*.ilk
+*.ipch
+*.aps
+*.ncb
+*.opensdf
+*.sdf
