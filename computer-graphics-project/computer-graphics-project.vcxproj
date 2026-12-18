@@ -77,7 +77,9 @@
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
-    <Link><AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies><SubSystem>Windows</SubSystem>
+    <Link>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -90,7 +92,9 @@
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
-    <Link><AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies><SubSystem>Windows</SubSystem>
+    <Link>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -101,7 +105,9 @@
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
-    <Link><AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies><SubSystem>Windows</SubSystem>
+    <Link>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>false</GenerateDebugInformation>
       <AdditionalDependencies>opengl32.lib;glu32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
@@ -115,7 +121,9 @@
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
-    <Link><AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies><SubSystem>Windows</SubSystem>
+    <Link>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>false</GenerateDebugInformation>
       <AdditionalDependencies>opengl32.lib;glu32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
@@ -128,12 +136,72 @@
     <ClInclude Include="gltexture.h" />
     <ClInclude Include="math3d.h" />
     <ClInclude Include="Model_3DS.h" />
+    <ClInclude Include="Core\Object3D.h" />
+    <ClInclude Include="Core\InputManager.h" />
+    <ClInclude Include="Core\SceneManager.h" />
+    <ClInclude Include="Environment\SeaFloor.h" />
+    <ClInclude Include="Environment\Coral.h" />
+    <ClInclude Include="Environment\Rock.h" />
+    <ClInclude Include="Environment\Bubble.h" />
+    <ClInclude Include="Environment\WaterEffect.h" />
+    <ClInclude Include="Systems\Camera.h" />
+    <ClInclude Include="Systems\LightManager.h" />
+    <ClInclude Include="Systems\TextureManager.h" />
+    <ClInclude Include="Systems\CollisionManager.h" />
+    <ClInclude Include="Systems\DisplayListManager.h" />
+    <ClInclude Include="Systems\SoundManager.h" />
+    <ClInclude Include="Objects\House.h" />
+    <ClInclude Include="Objects\Door.h" />
+    <ClInclude Include="Objects\Table.h" />
+    <ClInclude Include="Objects\Chair.h" />
+    <ClInclude Include="Objects\Boat.h" />
+    <ClInclude Include="Objects\Submarine.h" />
+    <ClInclude Include="Objects\Jellyfish.h" />
+    <ClInclude Include="Objects\Lamp.h" />
+    <ClInclude Include="Objects\Rocket.h" />
+    <ClInclude Include="Zones\CentralSquare.h" />
+    <ClInclude Include="Zones\HouseDistrict.h" />
+    <ClInclude Include="Zones\Restaurant.h" />
+    <ClInclude Include="Zones\JellyfishPark.h" />
+    <ClInclude Include="Zones\SeaPort.h" />
+    <ClInclude Include="Zones\RocketPlatform.h" />
+    <ClInclude Include="Zones\Zone.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="computer-graphics-project.cpp" />
     <ClCompile Include="GLTexture.cpp" />
     <ClCompile Include="math3d.cpp" />
     <ClCompile Include="Model_3DS.cpp" />
+    <ClCompile Include="Core\Object3D.cpp" />
+    <ClCompile Include="Core\InputManager.cpp" />
+    <ClCompile Include="Core\SceneManager.cpp" />
+    <ClCompile Include="Environment\SeaFloor.cpp" />
+    <ClCompile Include="Environment\Coral.cpp" />
+    <ClCompile Include="Environment\Rock.cpp" />
+    <ClCompile Include="Environment\Bubble.cpp" />
+    <ClCompile Include="Environment\WaterEffect.cpp" />
+    <ClCompile Include="Systems\Camera.cpp" />
+    <ClCompile Include="Systems\LightManager.cpp" />
+    <ClCompile Include="Systems\TextureManager.cpp" />
+    <ClCompile Include="Systems\CollisionManager.cpp" />
+    <ClCompile Include="Systems\DisplayListManager.cpp" />
+    <ClCompile Include="Systems\SoundManager.cpp" />
+    <ClCompile Include="Objects\House.cpp" />
+    <ClCompile Include="Objects\Door.cpp" />
+    <ClCompile Include="Objects\Table.cpp" />
+    <ClCompile Include="Objects\Chair.cpp" />
+    <ClCompile Include="Objects\Boat.cpp" />
+    <ClCompile Include="Objects\Submarine.cpp" />
+    <ClCompile Include="Objects\Jellyfish.cpp" />
+    <ClCompile Include="Objects\Lamp.cpp" />
+    <ClCompile Include="Objects\Rocket.cpp" />
+    <ClCompile Include="Zones\CentralSquare.cpp" />
+    <ClCompile Include="Zones\HouseDistrict.cpp" />
+    <ClCompile Include="Zones\Restaurant.cpp" />
+    <ClCompile Include="Zones\JellyfishPark.cpp" />
+    <ClCompile Include="Zones\SeaPort.cpp" />
+    <ClCompile Include="Zones\RocketPlatform.cpp" />
+    <ClCompile Include="Zones\Zone.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="computer-graphics-project.rc" />
@@ -146,6 +214,3 @@
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>
-
-
-

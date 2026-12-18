@@ -13,6 +13,21 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="Core">
+      <UniqueIdentifier>{F7CA304C-A343-453D-A250-9D4221C76D4C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Environment">
+      <UniqueIdentifier>{9C104F98-B8A8-4A0D-9113-B44F494DC9E9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Zones">
+      <UniqueIdentifier>{E675A046-5114-4964-AD89-A5EB8CE63C45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Objects">
+      <UniqueIdentifier>{AC023187-B783-4749-8FA0-66CD8A34329E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Systems">
+      <UniqueIdentifier>{420B7FD3-308B-41AD-BB5B-3AD726E76286}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -27,10 +42,190 @@
     <ClInclude Include="computer-graphics-project.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Core\InputManager.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Object3D.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\SceneManager.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Environment\Bubble.h">
+      <Filter>Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Environment\Coral.h">
+      <Filter>Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Environment\Rock.h">
+      <Filter>Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Environment\SeaFloor.h">
+      <Filter>Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Environment\WaterEffect.h">
+      <Filter>Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Boat.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Chair.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Door.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\House.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Jellyfish.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Lamp.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Rocket.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Submarine.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\Table.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\Camera.h">
+      <Filter>Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\CollisionManager.h">
+      <Filter>Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\DisplayListManager.h">
+      <Filter>Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\LightManager.h">
+      <Filter>Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\SoundManager.h">
+      <Filter>Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="Systems\TextureManager.h">
+      <Filter>Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="Zones\CentralSquare.h">
+      <Filter>Zones</Filter>
+    </ClInclude>
+    <ClInclude Include="Zones\HouseDistrict.h">
+      <Filter>Zones</Filter>
+    </ClInclude>
+    <ClInclude Include="Zones\JellyfishPark.h">
+      <Filter>Zones</Filter>
+    </ClInclude>
+    <ClInclude Include="Zones\Restaurant.h">
+      <Filter>Zones</Filter>
+    </ClInclude>
+    <ClInclude Include="Zones\RocketPlatform.h">
+      <Filter>Zones</Filter>
+    </ClInclude>
+    <ClInclude Include="Zones\SeaPort.h">
+      <Filter>Zones</Filter>
+    </ClInclude>
+    <ClInclude Include="Zones\Zone.h">
+      <Filter>Zones</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="computer-graphics-project.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\InputManager.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Object3D.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\SceneManager.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Environment\Bubble.cpp">
+      <Filter>Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Environment\Coral.cpp">
+      <Filter>Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Environment\Rock.cpp">
+      <Filter>Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Environment\SeaFloor.cpp">
+      <Filter>Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Environment\WaterEffect.cpp">
+      <Filter>Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Boat.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Chair.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Door.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\House.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Jellyfish.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Lamp.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Rocket.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Submarine.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\Table.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\Camera.cpp">
+      <Filter>Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\CollisionManager.cpp">
+      <Filter>Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\DisplayListManager.cpp">
+      <Filter>Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\LightManager.cpp">
+      <Filter>Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\SoundManager.cpp">
+      <Filter>Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="Systems\TextureManager.cpp">
+      <Filter>Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="Zones\CentralSquare.cpp">
+      <Filter>Zones</Filter>
+    </ClCompile>
+    <ClCompile Include="Zones\HouseDistrict.cpp">
+      <Filter>Zones</Filter>
+    </ClCompile>
+    <ClCompile Include="Zones\JellyfishPark.cpp">
+      <Filter>Zones</Filter>
+    </ClCompile>
+    <ClCompile Include="Zones\Restaurant.cpp">
+      <Filter>Zones</Filter>
+    </ClCompile>
+    <ClCompile Include="Zones\RocketPlatform.cpp">
+      <Filter>Zones</Filter>
+    </ClCompile>
+    <ClCompile Include="Zones\SeaPort.cpp">
+      <Filter>Zones</Filter>
+    </ClCompile>
+    <ClCompile Include="Zones\Zone.cpp">
+      <Filter>Zones</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
