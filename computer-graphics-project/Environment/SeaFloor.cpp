@@ -10,8 +10,8 @@ static float SFMax(float a, float b) { return (a > b) ? a : b; }
 static float SFMin(float a, float b) { return (a < b) ? a : b; }
 
 SeaFloor::SeaFloor()
-    : width(240.0f), depth(240.0f), tileStep(8.0f),
-    texRepeatPerTile(1.0f), textureLoaded(false)
+    : width(240.0f), depth(240.0f), tileStep(6.0f),
+    texRepeatPerTile(0.75f), textureLoaded(false)
 {
 }
 
@@ -42,9 +42,10 @@ float SeaFloor::GetHeight(float px, float pz)
 {
     float dist = sqrtf(px * px + pz * pz);
 
-    float flatSquare = dist - 13.0f;
-    float flatPathNS = SFMax(fabsf(px) - 4.5f, fabsf(pz) - 52.0f);
-    float flatPathEW = SFMax(fabsf(pz) - 4.5f, fabsf(px) - 52.0f);
+    // توسيع منطقة التسطيح حول الساحة والممرات الأربعة حتى لا يلامس الرمل حواف الشوارع
+    float flatSquare = dist - 15.0f;
+    float flatPathNS = SFMax(fabsf(px) - 7.0f, fabsf(pz) - 56.0f);
+    float flatPathEW = SFMax(fabsf(pz) - 7.0f, fabsf(px) - 56.0f);
     float d = SFMin(flatSquare, SFMin(flatPathNS, flatPathEW));
 
     float blend = d / 6.0f;
@@ -56,13 +57,14 @@ float SeaFloor::GetHeight(float px, float pz)
         + 0.30f * sinf((px + pz) * 0.06f);
 
     float rim = 0.0f;
-    if (dist > 52.0f) {
-        float r = (dist - 52.0f) / 28.0f;
+    if (dist > 56.0f) {
+        float r = (dist - 56.0f) / 28.0f;
         if (r > 1.2f) r = 1.2f;
         rim = 6.5f * r * r;
     }
 
-    return blend * dunes + rim;
+    // خفض الرمل قليلاً أسفل الساحة والشوارع (-0.02f) لمنع أي تداخل بصري
+    return -0.02f + blend * dunes + rim;
 }
 
 void SeaFloor::ComputeNormal(float px, float pz, float& nx, float& ny, float& nz)
@@ -133,24 +135,29 @@ void SeaFloor::Draw()
 
             float nx, ny, nz;
 
+            float u0 = x0 * (texRepeatPerTile / tileStep);
+            float u1 = x1 * (texRepeatPerTile / tileStep);
+            float v0 = z0 * (texRepeatPerTile / tileStep);
+            float v1 = z1 * (texRepeatPerTile / tileStep);
+
             ComputeNormal(x0, z0, nx, ny, nz);
             glNormal3f(nx, ny, nz);
-            glTexCoord2f(0.0f, 0.0f);
+            glTexCoord2f(u0, v0);
             glVertex3f(x0, y00, z0);
 
             ComputeNormal(x0, z1, nx, ny, nz);
             glNormal3f(nx, ny, nz);
-            glTexCoord2f(0.0f, texRepeatPerTile);
+            glTexCoord2f(u0, v1);
             glVertex3f(x0, y01, z1);
 
             ComputeNormal(x1, z1, nx, ny, nz);
             glNormal3f(nx, ny, nz);
-            glTexCoord2f(texRepeatPerTile, texRepeatPerTile);
+            glTexCoord2f(u1, v1);
             glVertex3f(x1, y11, z1);
 
             ComputeNormal(x1, z0, nx, ny, nz);
             glNormal3f(nx, ny, nz);
-            glTexCoord2f(texRepeatPerTile, 0.0f);
+            glTexCoord2f(u1, v0);
             glVertex3f(x1, y10, z0);
         }
     }
