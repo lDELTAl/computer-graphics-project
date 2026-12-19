@@ -375,9 +375,8 @@ void CentralSquare::DrawPathway(float startDist, float length, float width,
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, pDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, pSpec);
 
-    pathTex.Use();
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    // Keep the pathways as a solid stone color; do not apply the sand-like path texture.
+    glDisable(GL_TEXTURE_2D);
     glColor3f(0.66f, 0.72f, 0.78f);
 
     glBegin(GL_QUADS);
