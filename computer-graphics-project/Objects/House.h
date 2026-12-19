@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "../Core/Object3D.h"
 #include "../gltexture.h"
 #include "Door.h"
@@ -31,6 +31,8 @@ public:
 
 private:
     GLUquadric* quadric;
+    GLTexture bodyTexture;
+    bool bodyTextureLoaded;
 
     void EnsureQuadric();
     void DrawBox(float cx, float cy, float cz, float sx, float sy, float sz);

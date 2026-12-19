@@ -1,5 +1,6 @@
-﻿#include "House.h"
+#include "House.h"
 #include <cmath>
+#include <cstdio>
 
 static const float HS_PI = 3.14159265f;
 
@@ -20,14 +21,14 @@ static void SetHouseMat(float r, float g, float b, float shininess = 18.0f)
 House::House()
     : type(HOUSE_PINEAPPLE),
     frontDoor(0.0f, 0.0f, 3.60f, DOOR_PORTHOLE, 1.7f, 2.7f, 0.16f),
-    quadric(nullptr)
+    quadric(nullptr), bodyTextureLoaded(false)
 {
 }
 
 House::House(float px, float py, float pz, int houseType)
     : type(houseType),
     frontDoor(0.0f, 0.0f, 3.60f, DOOR_PORTHOLE, 1.7f, 2.7f, 0.16f),
-    quadric(nullptr)
+    quadric(nullptr), bodyTextureLoaded(false)
 {
     SetPosition(px, py, pz);
 
@@ -45,7 +46,7 @@ House::House(const House& other)
     : Object3D(other),
     type(other.type),
     frontDoor(other.frontDoor),
-    quadric(nullptr)
+    quadric(nullptr), bodyTexture(other.bodyTexture), bodyTextureLoaded(other.bodyTextureLoaded)
 {
 }
 
@@ -55,6 +56,8 @@ House& House::operator=(const House& other)
         Object3D::operator=(other);
         type = other.type;
         frontDoor = other.frontDoor;
+        bodyTexture = other.bodyTexture;
+        bodyTextureLoaded = other.bodyTextureLoaded;
     }
     return *this;
 }
@@ -73,6 +76,7 @@ void House::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -81,6 +85,17 @@ void House::Init()
 {
     EnsureQuadric();
     frontDoor.Init();
+
+    const char* texturePath = "textures/spongbob.bmp";
+    if (type == HOUSE_MOAI) texturePath = "textures/shfek.bmp";
+    else if (type == HOUSE_ROCK) texturePath = "textures/bset.bmp";
+
+    FILE* textureFile = fopen(texturePath, "rb");
+    if (textureFile != nullptr) {
+        fclose(textureFile);
+        bodyTexture.Load((char*)texturePath);
+        bodyTextureLoaded = true;
+    }
 }
 
 void House::Update(float deltaTime)
@@ -108,28 +123,28 @@ void House::DrawBox(float cx, float cy, float cz, float sx, float sy, float sz)
     float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
     glBegin(GL_QUADS);
     glNormal3f(0.0f, 0.0f, 1.0f);
-    glVertex3f(cx - hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz + hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz + hz); glTexCoord2f(1.0f, 0.0f); glVertex3f(cx + hx, cy - hy, cz + hz);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(cx + hx, cy + hy, cz + hz); glTexCoord2f(0.0f, 1.0f); glVertex3f(cx - hx, cy + hy, cz + hz);
 
     glNormal3f(0.0f, 0.0f, -1.0f);
-    glVertex3f(cx + hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz - hz);
-    glVertex3f(cx - hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz - hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx + hx, cy - hy, cz - hz); glTexCoord2f(1.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz - hz);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(cx - hx, cy + hy, cz - hz); glTexCoord2f(0.0f, 1.0f); glVertex3f(cx + hx, cy + hy, cz - hz);
 
     glNormal3f(1.0f, 0.0f, 0.0f);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz + hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx + hx, cy - hy, cz + hz); glTexCoord2f(1.0f, 0.0f); glVertex3f(cx + hx, cy - hy, cz - hz);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(cx + hx, cy + hy, cz - hz); glTexCoord2f(0.0f, 1.0f); glVertex3f(cx + hx, cy + hy, cz + hz);
 
     glNormal3f(-1.0f, 0.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz - hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz - hz); glTexCoord2f(1.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz + hz);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(cx - hx, cy + hy, cz + hz); glTexCoord2f(0.0f, 1.0f); glVertex3f(cx - hx, cy + hy, cz - hz);
 
     glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx - hx, cy + hy, cz - hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy + hy, cz + hz); glTexCoord2f(1.0f, 0.0f); glVertex3f(cx + hx, cy + hy, cz + hz);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(cx + hx, cy + hy, cz - hz); glTexCoord2f(0.0f, 1.0f); glVertex3f(cx - hx, cy + hy, cz - hz);
 
     glNormal3f(0.0f, -1.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx - hx, cy - hy, cz + hz);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(cx - hx, cy - hy, cz - hz); glTexCoord2f(1.0f, 0.0f); glVertex3f(cx + hx, cy - hy, cz - hz);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(cx + hx, cy - hy, cz + hz); glTexCoord2f(0.0f, 1.0f); glVertex3f(cx - hx, cy - hy, cz + hz);
     glEnd();
 }
 
@@ -164,6 +179,10 @@ void House::DrawPineappleHouse()
 {
     // 1. جسم الأناناس الرئيسي: قاعدة أسطوانية مستقيمة على الأرض ثم انحناء علوي ناعم
     SetHouseMat(0.95f, 0.54f, 0.10f, 14.0f);
+    if (bodyTextureLoaded) {
+        bodyTexture.Use();
+        glColor3f(1.0f, 1.0f, 1.0f);
+    }
 
     // الجزء السفلي الأسطواني (من y = 0 إلى y = 4.2)
     glPushMatrix();
@@ -178,18 +197,9 @@ void House::DrawPineappleHouse()
     glScalef(3.55f, 4.5f, 3.55f);
     gluSphere(quadric, 1.0f, 24, 16);
     glPopMatrix();
+    glDisable(GL_TEXTURE_2D);
 
-    // 2. حلقات زخرفية بارزة على قشرة الأناناس
-    SetHouseMat(0.76f, 0.38f, 0.06f, 10.0f);
-    float ringHeights[4] = { 1.4f, 2.8f, 4.2f, 5.8f };
-    float ringRadii[4] = { 3.59f, 3.59f, 3.59f, 3.36f };
-    for (int i = 0; i < 4; i++) {
-        glPushMatrix();
-        glTranslatef(0.0f, ringHeights[i], 0.0f);
-        glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-        gluCylinder(quadric, ringRadii[i], ringRadii[i], 0.16f, 22, 1);
-        glPopMatrix();
-    }
+    // 2. لا توجد حلقات بارزة؛ قشرة الأناناس تبقى ناعمة والخامة تعطي التفاصيل.
 
     // 3. الأوراق الخضراء في قمة الأناناس
     SetHouseMat(0.18f, 0.72f, 0.24f, 16.0f);
@@ -235,6 +245,10 @@ void House::DrawMoaiHouse()
 {
     // 1. الرأس الحجري الطويل لبيت شفيق (ارتفاع 10.0)
     SetHouseMat(0.32f, 0.44f, 0.56f, 12.0f);
+    if (bodyTextureLoaded) {
+        bodyTexture.Use();
+        glColor3f(1.0f, 1.0f, 1.0f);
+    }
     glPushMatrix();
     glTranslatef(0.0f, 5.0f, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
@@ -243,19 +257,23 @@ void House::DrawMoaiHouse()
     glTranslatef(0.0f, 0.0f, 10.0f);
     gluDisk(quadric, 0.0f, 2.15f, 18, 1);
     glPopMatrix();
-
-    // 2. الحاجب العريض البارز
+    // 2. الحاجب العريض البارز، مع إبقاء خامة الحجر مفعّلة.
     SetHouseMat(0.28f, 0.39f, 0.50f, 10.0f);
+    glColor3f(1.0f, 1.0f, 1.0f);
     DrawBox(0.0f, 6.85f, 2.25f, 3.30f, 0.72f, 0.90f);
 
     // 3. الأنف الطويل البارز
     SetHouseMat(0.30f, 0.42f, 0.54f, 12.0f);
+    glColor3f(1.0f, 1.0f, 1.0f);
     DrawBox(0.0f, 4.65f, 2.90f, 1.05f, 3.70f, 1.35f);
 
     // 4. الأذنان على الجانبين
     SetHouseMat(0.27f, 0.38f, 0.49f, 10.0f);
+    glColor3f(1.0f, 1.0f, 1.0f);
     DrawBox(-2.55f, 5.0f, -0.10f, 0.65f, 3.60f, 1.40f);
     DrawBox(2.55f, 5.0f, -0.10f, 0.65f, 3.60f, 1.40f);
+
+    glDisable(GL_TEXTURE_2D);
 
     // 5. عينا التمثال (نافذتان دائريتان)
     DrawPortholeWindow(-1.15f, 5.90f, 2.22f, 0.55f, -15.0f);
@@ -269,10 +287,15 @@ void House::DrawRockHouse()
 {
     // 1. القبة الصخرية البنية لبيت بسيط (ارتفاع ~4.4، أقل من نصف بيت شفيق بقليل)
     SetHouseMat(0.34f, 0.19f, 0.12f, 8.0f);
+    if (bodyTextureLoaded) {
+        bodyTexture.Use();
+        glColor3f(1.0f, 1.0f, 1.0f);
+    }
     glPushMatrix();
     glScalef(4.5f, 4.4f, 4.5f);
     gluSphere(quadric, 1.0f, 22, 16);
     glPopMatrix();
+    glDisable(GL_TEXTURE_2D);
 
     // 2. دوّارة الرياح/الهوائي فوق قمة الصخرة
     SetHouseMat(0.82f, 0.64f, 0.18f, 35.0f);
