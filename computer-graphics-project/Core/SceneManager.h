@@ -6,6 +6,7 @@
 #include "../Environment/Bubble.h"
 #include "../Environment/WaterEffect.h"
 #include "../Zones/CentralSquare.h"
+#include "../Zones/HouseDistrict.h"
 
 class SceneManager
 {
@@ -25,6 +26,8 @@ private:
     CentralSquare centralSquare;
     Bubble bubbles;
     WaterEffect waterEffect;
+    HouseDistrict houseDistrict;
+ 
 
     std::vector<Rock> rocks;
     std::vector<Coral> corals;

@@ -14,6 +14,7 @@ void SceneManager::Init()
     waterEffect.Init();
     seaFloor.Init();
     centralSquare.Init();
+    houseDistrict.Init();
     bubbles.Init();
 
     // صخور موزّعة في الأرباع القطرية خارج الساحة والممرات الأربعة
@@ -94,6 +95,7 @@ void SceneManager::Update(float deltaTime)
 {
     seaFloor.Update(deltaTime);
     centralSquare.Update(deltaTime);
+    houseDistrict.Update(deltaTime);
     bubbles.Update(deltaTime);
     waterEffect.Update(deltaTime);
 }
@@ -104,9 +106,10 @@ void SceneManager::Draw()
     waterEffect.ApplyFog();
     SetupLighting();
 
-    // 1. العناصر المعتمة أولاً (القاع، الساحة، الصخور، المرجان)
+    // 1. العناصر المعتمة أولاً (القاع، الساحة، حي المنازل، الصخور، المرجان)
     seaFloor.Draw();
     centralSquare.Draw();
+    houseDistrict.Draw();
 
     for (size_t i = 0; i < rocks.size(); i++) {
         rocks[i].Draw();
