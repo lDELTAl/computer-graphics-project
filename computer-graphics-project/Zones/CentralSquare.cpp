@@ -27,7 +27,7 @@ CentralSquare::CentralSquare(float pRadius, float pLen, float pWidth)
 CentralSquare::CentralSquare(const CentralSquare& other)
     : Object3D(other),
     plazaRadius(other.plazaRadius), pathLength(other.pathLength), pathWidth(other.pathWidth),
-    tileTex(other.tileTex), pathTex(other.pathTex), texturesLoaded(other.texturesLoaded),
+    tileTex(other.tileTex), pathTex(other.pathTex), edgeTex(other.edgeTex), fountainTex(other.fountainTex), waterTex(other.waterTex), texturesLoaded(other.texturesLoaded),
     quadric(nullptr), borderRocks(other.borderRocks), borderCorals(other.borderCorals),
     bubbles(other.bubbles), animTime(other.animTime)
 {
@@ -42,6 +42,9 @@ CentralSquare& CentralSquare::operator=(const CentralSquare& other)
         pathWidth = other.pathWidth;
         tileTex = other.tileTex;
         pathTex = other.pathTex;
+        edgeTex = other.edgeTex;
+        fountainTex = other.fountainTex;
+        waterTex = other.waterTex;
         texturesLoaded = other.texturesLoaded;
         borderRocks = other.borderRocks;
         borderCorals = other.borderCorals;
@@ -65,6 +68,7 @@ void CentralSquare::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -72,7 +76,7 @@ void CentralSquare::EnsureQuadric()
 void CentralSquare::Init()
 {
     EnsureQuadric();
-    LoadTextures("textures/square_tile.bmp", "textures/path.bmp");
+    LoadTextures("textures/092.bmp", "textures/088.bmp");
     for (size_t i = 0; i < borderRocks.size(); i++) {
         borderRocks[i].Init();
     }
@@ -206,6 +210,18 @@ void CentralSquare::LoadTextures(const char* tileFile, const char* pathFile)
     if (f2 != NULL) { fclose(f2); pathTex.Load((char*)pathFile); }
     else { pathTex.BuildColorTexture(142, 155, 168); }
 
+    FILE* f3 = fopen("textures/079.bmp", "rb");
+    if (f3 != NULL) { fclose(f3); edgeTex.Load((char*)"textures/079.bmp"); }
+    else { edgeTex.BuildColorTexture(82, 88, 96); }
+
+    FILE* f4 = fopen("textures/058.bmp", "rb");
+    if (f4 != NULL) { fclose(f4); fountainTex.Load((char*)"textures/058.bmp"); }
+    else { fountainTex.BuildColorTexture(170, 175, 182); }
+
+    FILE* f5 = fopen("textures/water_1000.bmp", "rb");
+    if (f5 != NULL) { fclose(f5); waterTex.Load((char*)"textures/water_1000.bmp"); }
+    else { waterTex.BuildColorTexture(52, 170, 205); }
+
     texturesLoaded = true;
 }
 
@@ -320,26 +336,17 @@ void CentralSquare::DrawPlazaFloor()
     glEnd();
     glDisable(GL_TEXTURE_2D);
 
-    GLfloat mosaicAmb[] = { 0.12f, 0.32f, 0.38f, 1.0f };
-    GLfloat mosaicDiff[] = { 0.25f, 0.65f, 0.72f, 1.0f };
-    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, mosaicAmb);
-    glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, mosaicDiff);
-    glColor3f(0.25f, 0.65f, 0.72f);
-
-    glPushMatrix();
-    glTranslatef(0.0f, 0.10f, 0.0f);
-    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluQuadricOrientation(quadric, GLU_OUTSIDE);
-    gluDisk(quadric, 4.4f, 5.4f, slices, 1);
-    glPopMatrix();
-
     GLfloat rimAmb[] = { 0.28f, 0.30f, 0.34f, 1.0f };
     GLfloat rimDiff[] = { 0.56f, 0.60f, 0.65f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, rimAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, rimDiff);
-    glColor3f(0.56f, 0.60f, 0.65f);
+    edgeTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glColor3f(1.0f, 1.0f, 1.0f);
 
     DrawRingWall(plazaRadius - 0.15f, plazaRadius + 0.55f, 0.0f, 0.16f, slices);
+    glDisable(GL_TEXTURE_2D);
 }
 
 void CentralSquare::DrawEdgePillars()
@@ -350,7 +357,10 @@ void CentralSquare::DrawEdgePillars()
     GLfloat postDiff[] = { 0.58f, 0.62f, 0.68f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, postAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, postDiff);
-    glColor3f(0.58f, 0.62f, 0.68f);
+    edgeTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glColor3f(1.0f, 1.0f, 1.0f);
 
     for (int i = 0; i < 8; i++) {
         float rad = anglesDeg[i] * SQ_PI / 180.0f;
@@ -359,6 +369,7 @@ void CentralSquare::DrawEdgePillars()
         DrawBox(px, 0.45f, pz, 0.65f, 0.90f, 0.65f);
         DrawBox(px, 0.96f, pz, 0.85f, 0.14f, 0.85f);
     }
+    glDisable(GL_TEXTURE_2D);
 }
 
 void CentralSquare::DrawPathway(float startDist, float length, float width,
@@ -375,9 +386,11 @@ void CentralSquare::DrawPathway(float startDist, float length, float width,
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, pDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, pSpec);
 
-    // Keep the pathways as a solid stone color; do not apply the sand-like path texture.
-    glDisable(GL_TEXTURE_2D);
-    glColor3f(0.66f, 0.72f, 0.78f);
+    // خامة الطريق الأصلية تبقى موجودة؛ إزالة الرمل تتم من طبقة الأرضية وليس بحذف الخامة.
+    pathTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glColor3f(1.0f, 1.0f, 1.0f);
 
     glBegin(GL_QUADS);
     glNormal3f(0.0f, 1.0f, 0.0f);
@@ -388,14 +401,19 @@ void CentralSquare::DrawPathway(float startDist, float length, float width,
     glEnd();
     glDisable(GL_TEXTURE_2D);
 
+    edgeTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glColor3f(1.0f, 1.0f, 1.0f);
+    DrawBox(-halfW - 0.18f, 0.10f, midZ, 0.36f, 0.20f, length, 1.0f, length * 0.25f);
+    DrawBox(halfW + 0.18f, 0.10f, midZ, 0.36f, 0.20f, length, 1.0f, length * 0.25f);
+    glDisable(GL_TEXTURE_2D);
+
     GLfloat cAmb[] = { 0.25f, 0.27f, 0.30f, 1.0f };
     GLfloat cDiff[] = { 0.52f, 0.56f, 0.62f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, cAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, cDiff);
     glColor3f(0.52f, 0.56f, 0.62f);
-
-    DrawBox(-halfW - 0.18f, 0.10f, midZ, 0.36f, 0.20f, length);
-    DrawBox(halfW + 0.18f, 0.10f, midZ, 0.36f, 0.20f, length);
 
     GLfloat sDiff[] = { 0.85f, 0.88f, 0.90f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, sDiff);
@@ -411,8 +429,12 @@ void CentralSquare::DrawPathway(float startDist, float length, float width,
 
         glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, cDiff);
         glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
-        glColor3f(0.52f, 0.56f, 0.62f);
+        edgeTex.Use();
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glColor3f(1.0f, 1.0f, 1.0f);
         DrawBox(px, 0.90f, pz, 0.45f, 1.80f, 0.45f);
+        glDisable(GL_TEXTURE_2D);
 
         GLfloat emit[] = { markerR * 0.55f, markerG * 0.55f, markerB * 0.55f, 1.0f };
         GLfloat mDiff[] = { markerR, markerG, markerB, 1.0f };
@@ -467,15 +489,22 @@ void CentralSquare::DrawFountainOpaque()
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, stSpec);
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 20);
+    fountainTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glColor3f(0.68f, 0.74f, 0.78f);
 
     DrawRingWall(2.95f, 3.45f, 0.08f, 0.78f, slices);
 
-    GLfloat poolAmb[] = { 0.05f, 0.20f, 0.28f, 1.0f };
-    GLfloat poolDiff[] = { 0.10f, 0.42f, 0.56f, 1.0f };
+    glDisable(GL_TEXTURE_2D);
+    GLfloat poolAmb[] = { 0.35f, 0.38f, 0.42f, 1.0f };
+    GLfloat poolDiff[] = { 0.78f, 0.84f, 0.88f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, poolAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, poolDiff);
-    glColor3f(0.10f, 0.42f, 0.56f);
+    tileTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glColor3f(1.0f, 1.0f, 1.0f);
 
     glPushMatrix();
     glTranslatef(0.0f, 0.14f, 0.0f);
@@ -486,6 +515,9 @@ void CentralSquare::DrawFountainOpaque()
 
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, stAmb);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, stDiff);
+    fountainTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glColor3f(0.68f, 0.74f, 0.78f);
 
     glPushMatrix();
@@ -507,6 +539,7 @@ void CentralSquare::DrawFountainOpaque()
     gluCylinder(quadric, 0.34f, 0.18f, 0.65f, 16, 1);
     glPopMatrix();
 
+    glDisable(GL_TEXTURE_2D);
     GLfloat pearlEmit[] = { 0.25f, 0.65f, 0.75f, 1.0f };
     GLfloat pearlDiff[] = { 0.65f, 0.95f, 1.00f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, pearlDiff);
@@ -521,15 +554,31 @@ void CentralSquare::DrawFountainOpaque()
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
 }
 
+void CentralSquare::DrawTexturedWaterDisk(float y, float radius, int slices)
+{
+    glBegin(GL_TRIANGLE_FAN);
+    glNormal3f(0.0f, 1.0f, 0.0f);
+    glTexCoord2f(0.5f, 0.5f);
+    glVertex3f(0.0f, y, 0.0f);
+
+    for (int i = 0; i <= slices; i++) {
+        float a = (2.0f * SQ_PI) * ((float)i / slices);
+        float x = radius * cosf(a);
+        float z = radius * sinf(a);
+        glTexCoord2f(0.5f + 0.5f * cosf(a), 0.5f + 0.5f * sinf(a));
+        glVertex3f(x, y, z);
+    }
+    glEnd();
+}
+
 void CentralSquare::DrawFountainTransparent()
 {
-    glDisable(GL_TEXTURE_2D);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
 
-    GLfloat waterAmb[] = { 0.12f, 0.45f, 0.58f, 0.52f };
-    GLfloat waterDiff[] = { 0.22f, 0.78f, 0.95f, 0.52f };
+    GLfloat waterAmb[] = { 0.35f, 0.58f, 0.65f, 0.82f };
+    GLfloat waterDiff[] = { 0.72f, 0.92f, 0.98f, 0.82f };
     GLfloat waterSpec[] = { 0.85f, 0.95f, 1.00f, 0.75f };
     GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, waterAmb);
@@ -537,21 +586,16 @@ void CentralSquare::DrawFountainTransparent()
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, waterSpec);
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmit);
     glMateriali(GL_FRONT_AND_BACK, GL_SHININESS, 80);
-    glColor4f(0.22f, 0.78f, 0.95f, 0.52f);
+    waterTex.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    glColor4f(0.92f, 0.98f, 1.00f, 0.82f);
 
-    glPushMatrix();
-    glTranslatef(0.0f, 0.62f, 0.0f);
-    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluQuadricOrientation(quadric, GLU_OUTSIDE);
-    gluDisk(quadric, 0.0f, 2.98f, 28, 1);
-    glPopMatrix();
+    DrawTexturedWaterDisk(0.62f, 2.98f, 48);
+    DrawTexturedWaterDisk(2.10f, 1.20f, 36);
 
-    glPushMatrix();
-    glTranslatef(0.0f, 2.10f, 0.0f);
-    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluDisk(quadric, 0.0f, 1.20f, 22, 1);
-    glPopMatrix();
-
+    glDisable(GL_TEXTURE_2D);
     GLfloat sprayDiff[] = { 0.65f, 0.95f, 1.00f, 0.22f };
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, sprayDiff);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, sprayDiff);
@@ -589,7 +633,7 @@ void CentralSquare::DrawFountainTransparent()
 void CentralSquare::Draw()
 {
     if (!visible) return;
-    if (!texturesLoaded) LoadTextures("textures/square_tile.bmp", "textures/path.bmp");
+    if (!texturesLoaded) LoadTextures("textures/092.bmp", "textures/088.bmp");
     EnsureQuadric();
     if (quadric == nullptr) return;
 

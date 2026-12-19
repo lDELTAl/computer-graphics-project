@@ -17,7 +17,7 @@ SeaFloor::SeaFloor()
 
 void SeaFloor::Init()
 {
-    LoadTexture("textures/sand.bmp");
+    LoadTexture("textures/sand_source.bmp");
 }
 
 void SeaFloor::Update(float)
