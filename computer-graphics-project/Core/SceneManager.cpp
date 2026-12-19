@@ -1,8 +1,8 @@
-﻿#include "SceneManager.h"
+#include "SceneManager.h"
 
 SceneManager::SceneManager()
     : bubbles(0.0f, 0.5f, 0.0f, 55, 36.0f, 24.0f, 0.08f, 0.28f),
-    waterEffect(95.0f, 28.0f)
+    waterEffect(160.0f, 28.0f)
 {
 }
 
@@ -122,3 +122,4 @@ void SceneManager::Draw()
 
 const CentralSquare& SceneManager::GetCentralSquare() const { return centralSquare; }
 const std::vector<Rock>& SceneManager::GetRocks() const { return rocks; }
+const std::vector<Coral>& SceneManager::GetCorals() const { return corals; }

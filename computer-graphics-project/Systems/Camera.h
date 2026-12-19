@@ -1,5 +1,7 @@
 #pragma once
 
+class CollisionManager;
+
 class Camera
 {
 private:
@@ -14,9 +16,13 @@ public:
     void Update(const bool keys[256], float deltaTime);
     void ApplyView() const;
     void Rotate(float yawDelta, float pitchDelta);
+    void SetCollisionManager(const CollisionManager* manager);
 
     void SetPosition(float x, float y, float z);
     const float* GetPosition() const;
+
+private:
+    const CollisionManager* collisionManager;
 };
 
 

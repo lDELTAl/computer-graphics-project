@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <vector>
 #include "../Environment/SeaFloor.h"
 #include "../Environment/Rock.h"
@@ -18,6 +18,7 @@ public:
 
     const CentralSquare& GetCentralSquare() const;
     const std::vector<Rock>& GetRocks() const;
+    const std::vector<Coral>& GetCorals() const;
 
 private:
     SeaFloor seaFloor;

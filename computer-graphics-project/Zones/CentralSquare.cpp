@@ -1,4 +1,4 @@
-﻿#ifndef _CRT_SECURE_NO_WARNINGS
+#ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
@@ -90,6 +90,7 @@ float CentralSquare::GetFountainCollisionRadius() const
 }
 
 const std::vector<Rock>& CentralSquare::GetBorderRocks() const { return borderRocks; }
+const std::vector<Coral>& CentralSquare::GetBorderCorals() const { return borderCorals; }
 
 bool CentralSquare::IsPointBlocked(float px, float pz, float playerRadius) const
 {

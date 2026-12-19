@@ -1,34 +1,29 @@
-﻿#include "WaterEffect.h"
+#include "WaterEffect.h"
 #include <cmath>
 
 static const float WE_PI = 3.14159265f;
 
 WaterEffect::WaterEffect()
     : domeRadius(95.0f), surfaceHeight(28.0f), fogDensity(0.011f),
-    fogEnabled(true), raysEnabled(true), particlesEnabled(true),
-    moodMode(1), rayIntensity(0.95f),
+    fogEnabled(true), particlesEnabled(true), moodMode(1),
     initialized(false), animTime(0.0f)
 {
     SetMood(1);
-    InitRays();
     InitParticles();
 }
 
 WaterEffect::WaterEffect(float radius, float surfHeight)
     : domeRadius(radius), surfaceHeight(surfHeight), fogDensity(0.011f),
-    fogEnabled(true), raysEnabled(true), particlesEnabled(true),
-    moodMode(1), rayIntensity(0.95f),
+    fogEnabled(true), particlesEnabled(true), moodMode(1),
     initialized(false), animTime(0.0f)
 {
     SetMood(1);
-    InitRays();
     InitParticles();
 }
 
 void WaterEffect::Init()
 {
     SetMood(moodMode);
-    InitRays();
     InitParticles();
     ApplyFog();
     initialized = true;
@@ -47,7 +42,6 @@ void WaterEffect::SetMood(int mode)
         domeTopColor[0] = 0.24f; domeTopColor[1] = 0.82f; domeTopColor[2] = 0.92f;
         domeMidColor[0] = 0.08f; domeMidColor[1] = 0.46f; domeMidColor[2] = 0.68f;
         domeBottomColor[0] = 0.04f; domeBottomColor[1] = 0.22f; domeBottomColor[2] = 0.38f;
-        rayIntensity = 1.15f;
     }
     else if (mode == 2) {
         // أعماق ضبابية داكنة
@@ -56,7 +50,6 @@ void WaterEffect::SetMood(int mode)
         domeTopColor[0] = 0.08f; domeTopColor[1] = 0.38f; domeTopColor[2] = 0.52f;
         domeMidColor[0] = 0.03f; domeMidColor[1] = 0.19f; domeMidColor[2] = 0.34f;
         domeBottomColor[0] = 0.01f; domeBottomColor[1] = 0.08f; domeBottomColor[2] = 0.18f;
-        rayIntensity = 0.55f;
     }
     else {
         // الوضع الافتراضي المتوازن
@@ -65,39 +58,6 @@ void WaterEffect::SetMood(int mode)
         domeTopColor[0] = 0.18f; domeTopColor[1] = 0.72f; domeTopColor[2] = 0.85f;
         domeMidColor[0] = 0.06f; domeMidColor[1] = 0.38f; domeMidColor[2] = 0.60f;
         domeBottomColor[0] = 0.03f; domeBottomColor[1] = 0.16f; domeBottomColor[2] = 0.30f;
-        rayIntensity = 0.95f;
-    }
-}
-
-void WaterEffect::InitRays()
-{
-    rays.clear();
-    rays.reserve(8);
-
-    // حزمتان قرب الساحة المركزية و6 حزم موزعة فوق المناطق الأربع
-    float rayData[8][7] = {
-        // topX,  topZ,  topR, botR, tiltX, tiltZ, alpha
-        {  -6.0f,  -4.0f, 1.8f, 5.2f,  7.5f,  4.0f, 0.15f },
-        {   5.0f,   3.0f, 1.5f, 4.6f,  6.5f,  3.5f, 0.13f },
-        { -16.0f, -26.0f, 2.2f, 6.2f,  9.0f,  5.0f, 0.12f },
-        {  22.0f,  -6.0f, 2.0f, 5.8f,  8.5f,  4.5f, 0.12f },
-        { -28.0f,   4.0f, 2.4f, 6.5f,  9.5f,  4.0f, 0.11f },
-        {  -8.0f,  26.0f, 1.9f, 5.4f,  8.0f,  3.5f, 0.11f },
-        {  14.0f, -30.0f, 1.7f, 5.0f,  7.5f,  4.0f, 0.10f },
-        {  28.0f,  22.0f, 2.1f, 6.0f,  8.0f,  3.5f, 0.10f }
-    };
-
-    for (int i = 0; i < 8; i++) {
-        LightRay r;
-        r.topX = rayData[i][0];
-        r.topZ = rayData[i][1];
-        r.topRadius = rayData[i][2];
-        r.bottomRadius = rayData[i][3];
-        r.tiltX = rayData[i][4];
-        r.tiltZ = rayData[i][5];
-        r.alpha = rayData[i][6];
-        r.phase = (float)i * 1.17f;
-        rays.push_back(r);
     }
 }
 
@@ -110,9 +70,9 @@ void WaterEffect::InitParticles()
     for (int i = 0; i < count; i++) {
         WaterParticle p;
         float fi = (float)i;
-        p.x = -46.0f + 92.0f * fmodf(fi * 0.754877f, 1.0f);
+        p.x = -76.0f + 152.0f * fmodf(fi * 0.754877f, 1.0f);
         p.y = 0.8f + (surfaceHeight - 2.6f) * fmodf(fi * 0.569840f, 1.0f);
-        p.z = -46.0f + 92.0f * fmodf(fi * 0.430159f, 1.0f);
+        p.z = -76.0f + 152.0f * fmodf(fi * 0.430159f, 1.0f);
         p.speedX = 0.25f + 0.35f * sinf(fi * 2.1f);
         p.speedY = 0.08f + 0.12f * cosf(fi * 1.7f);
         p.speedZ = 0.15f + 0.25f * sinf(fi * 1.3f + 0.8f);
@@ -155,11 +115,6 @@ void WaterEffect::SetFogDensity(float density)
     ApplyFog();
 }
 
-void WaterEffect::SetRaysEnabled(bool enabled)
-{
-    raysEnabled = enabled;
-}
-
 void WaterEffect::OnInteraction()
 {
     SetMood((moodMode + 1) % 3);
@@ -180,10 +135,10 @@ void WaterEffect::Update(float deltaTime)
         p.y += (p.speedY + 0.08f * sinf(animTime * 0.9f + p.phase)) * deltaTime;
         p.z += p.speedZ * deltaTime;
 
-        if (p.x > 46.0f) p.x = -46.0f;
-        if (p.x < -46.0f) p.x = 46.0f;
-        if (p.z > 46.0f) p.z = -46.0f;
-        if (p.z < -46.0f) p.z = 46.0f;
+        if (p.x > 76.0f) p.x = -76.0f;
+        if (p.x < -76.0f) p.x = 76.0f;
+        if (p.z > 76.0f) p.z = -76.0f;
+        if (p.z < -76.0f) p.z = 76.0f;
         if (p.y > maxY) p.y = 0.8f;
         if (p.y < 0.8f) p.y = maxY;
     }
@@ -294,59 +249,6 @@ void WaterEffect::DrawWaterSurface()
     glEnd();
 }
 
-void WaterEffect::DrawLightRays()
-{
-    if (!raysEnabled) return;
-
-    glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT);
-
-    glDisable(GL_LIGHTING);
-    glDisable(GL_TEXTURE_2D);
-    glDisable(GL_CULL_FACE);
-
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE); // مزج جمعي لإبراز توهّج أشعة الشمس تحت الماء
-    glDepthMask(GL_FALSE);
-
-    const int sides = 10;
-    for (size_t i = 0; i < rays.size(); i++) {
-        const LightRay& ray = rays[i];
-        float sway = 1.6f * sinf(animTime * 0.45f + ray.phase);
-        float pulse = 0.78f + 0.22f * sinf(animTime * 0.85f + ray.phase);
-        float topAlpha = ray.alpha * rayIntensity * pulse;
-
-        float bx = ray.topX + ray.tiltX + sway;
-        float bz = ray.topZ + ray.tiltZ + sway * 0.5f;
-
-        glBegin(GL_QUADS);
-        for (int j = 0; j < sides; j++) {
-            float a0 = (2.0f * WE_PI) * ((float)j / sides);
-            float a1 = (2.0f * WE_PI) * ((float)(j + 1) / sides);
-
-            float tx0 = ray.topX + ray.topRadius * cosf(a0);
-            float tz0 = ray.topZ + ray.topRadius * sinf(a0);
-            float tx1 = ray.topX + ray.topRadius * cosf(a1);
-            float tz1 = ray.topZ + ray.topRadius * sinf(a1);
-
-            float bx0 = bx + ray.bottomRadius * cosf(a0);
-            float bz0 = bz + ray.bottomRadius * sinf(a0);
-            float bx1 = bx + ray.bottomRadius * cosf(a1);
-            float bz1 = bz + ray.bottomRadius * sinf(a1);
-
-            glColor4f(0.58f, 0.94f, 1.00f, topAlpha);
-            glVertex3f(tx0, surfaceHeight, tz0);
-            glVertex3f(tx1, surfaceHeight, tz1);
-
-            glColor4f(0.25f, 0.72f, 0.88f, 0.0f);
-            glVertex3f(bx1, 0.0f, bz1);
-            glVertex3f(bx0, 0.0f, bz0);
-        }
-        glEnd();
-    }
-
-    glPopAttrib();
-}
-
 void WaterEffect::DrawParticles()
 {
     if (!particlesEnabled) return;
@@ -389,7 +291,6 @@ void WaterEffect::Draw()
 
     DrawDome();
     DrawWaterSurface();
-    DrawLightRays();
     DrawParticles();
 
     glPopMatrix();

@@ -1,4 +1,4 @@
-﻿#ifndef _CRT_SECURE_NO_WARNINGS
+#ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
@@ -10,8 +10,8 @@ static float SFMax(float a, float b) { return (a > b) ? a : b; }
 static float SFMin(float a, float b) { return (a < b) ? a : b; }
 
 SeaFloor::SeaFloor()
-    : width(160.0f), depth(160.0f), tileStep(4.0f),
-    texRepeatPerTile(0.5f), textureLoaded(false)
+    : width(240.0f), depth(240.0f), tileStep(8.0f),
+    texRepeatPerTile(1.0f), textureLoaded(false)
 {
 }
 

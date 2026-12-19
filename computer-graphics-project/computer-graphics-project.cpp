@@ -4,6 +4,7 @@
 #include <cmath>
 #include "Core/SceneManager.h"
 #include "Systems/Camera.h"
+#include "Systems/CollisionManager.h"
 
 #pragma comment(lib, "opengl32.lib") // to link OpenGL 
 #pragma comment(lib, "glu32.lib")    
@@ -19,6 +20,7 @@ bool	fullscreen = FALSE;	// Fullscreen Flag Set To Fullscreen Mode By Default
 
 SceneManager sceneManager;
 Camera camera;
+CollisionManager collisionManager;
 
 void SetGameCursorVisible(bool visible)
 {
@@ -73,6 +75,132 @@ int InitGL(GLvoid)										// All Setup For OpenGL Goes Here
 	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);	// Really Nice Perspective Calculations
 
 	sceneManager.Init();
+
+	// Register scene objects as horizontal circular obstacles for the camera.
+	collisionManager.Init();
+	const std::vector<Rock>& rocks = sceneManager.GetRocks();
+	for (size_t i = 0; i < rocks.size(); ++i)
+	{
+		const float* rockPosition = rocks[i].GetPosition();
+		collisionManager.AddCircle(
+			rockPosition[0],
+			rockPosition[2],
+			rocks[i].GetCollisionRadius(),
+			rockPosition[1],
+			rockPosition[1] + rocks[i].height);
+	}
+
+	const std::vector<Coral>& corals = sceneManager.GetCorals();
+	for (size_t i = 0; i < corals.size(); ++i)
+	{
+		const float* coralPosition = corals[i].GetPosition();
+		// Coral branches spread outward, so use a conservative horizontal radius.
+		collisionManager.AddCircle(
+			coralPosition[0],
+			coralPosition[2],
+			corals[i].size * 0.70f,
+			coralPosition[1],
+			coralPosition[1] + corals[i].size);
+	}
+
+	const CentralSquare& square = sceneManager.GetCentralSquare();
+	const float* squarePosition = square.GetPosition();
+	collisionManager.AddCircle(
+		squarePosition[0],
+		squarePosition[2],
+		square.GetFountainCollisionRadius(),
+		0.0f,
+		3.25f);
+
+	const std::vector<Rock>& borderRocks = square.GetBorderRocks();
+	for (size_t i = 0; i < borderRocks.size(); ++i)
+	{
+		const float* borderRockPosition = borderRocks[i].GetPosition();
+			collisionManager.AddCircle(
+				squarePosition[0] + borderRockPosition[0],
+				squarePosition[2] + borderRockPosition[2],
+				borderRocks[i].GetCollisionRadius(),
+				borderRockPosition[1],
+					borderRockPosition[1] + borderRocks[i].height);
+	}
+
+	const std::vector<Coral>& borderCorals = square.GetBorderCorals();
+	for (size_t i = 0; i < borderCorals.size(); ++i)
+	{
+		const float* borderCoralPosition = borderCorals[i].GetPosition();
+		collisionManager.AddCircle(
+			squarePosition[0] + borderCoralPosition[0],
+			squarePosition[2] + borderCoralPosition[2],
+			borderCorals[i].size * 0.70f,
+			squarePosition[1] + borderCoralPosition[1],
+			squarePosition[1] + borderCoralPosition[1] + borderCorals[i].size);
+	}
+
+	// The eight decorative pillars around the central square.
+	const float squarePi = 3.1415926535f;
+	const float pillarAngles[8] = { 22.0f, 68.0f, 112.0f, 158.0f,
+		202.0f, 248.0f, 292.0f, 338.0f };
+	for (int i = 0; i < 8; ++i)
+	{
+		const float angle = pillarAngles[i] * squarePi / 180.0f;
+			collisionManager.AddCircle(
+				squarePosition[0] + (square.GetPlazaRadius() + 0.1f) * std::cos(angle),
+				squarePosition[2] + (square.GetPlazaRadius() + 0.1f) * std::sin(angle),
+				0.45f,
+					0.0f,
+					1.03f);
+	}
+
+	// Solid side walls and lamp posts along the four pathways.
+	const float pathStart = square.GetPlazaRadius() - 0.35f;
+	const float pathLength = 30.0f;
+	const float pathHalfWidth = 6.4f * 0.5f;
+	const float wallOffset = pathHalfWidth + 0.18f;
+	const float lampOffset = pathHalfWidth + 0.45f;
+	const float pathCenterDistance = pathStart + pathLength * 0.5f;
+	const float lampDistance = pathStart + 1.2f;
+	const float pathHalfLength = pathLength * 0.5f;
+
+	// -Z and +Z pathways.
+	collisionManager.AddBox(squarePosition[0] - wallOffset,
+		squarePosition[2] - pathCenterDistance, 0.18f, pathHalfLength, 0.0f, 0.20f);
+	collisionManager.AddBox(squarePosition[0] + wallOffset,
+		squarePosition[2] - pathCenterDistance, 0.18f, pathHalfLength, 0.0f, 0.20f);
+	collisionManager.AddBox(squarePosition[0] - wallOffset,
+		squarePosition[2] + pathCenterDistance, 0.18f, pathHalfLength, 0.0f, 0.20f);
+	collisionManager.AddBox(squarePosition[0] + wallOffset,
+		squarePosition[2] + pathCenterDistance, 0.18f, pathHalfLength, 0.0f, 0.20f);
+
+	// +X and -X pathways.
+	collisionManager.AddBox(squarePosition[0] + pathCenterDistance,
+		squarePosition[2] - wallOffset, pathHalfLength, 0.18f, 0.0f, 0.20f);
+	collisionManager.AddBox(squarePosition[0] + pathCenterDistance,
+		squarePosition[2] + wallOffset, pathHalfLength, 0.18f, 0.0f, 0.20f);
+	collisionManager.AddBox(squarePosition[0] - pathCenterDistance,
+		squarePosition[2] - wallOffset, pathHalfLength, 0.18f, 0.0f, 0.20f);
+	collisionManager.AddBox(squarePosition[0] - pathCenterDistance,
+		squarePosition[2] + wallOffset, pathHalfLength, 0.18f, 0.0f, 0.20f);
+
+	const float lampRadius = 0.25f;
+	const float lampTop = 1.80f;
+	// Lamp posts at the beginning of each pathway, matching DrawPathway().
+	collisionManager.AddCircle(squarePosition[0] - lampOffset,
+		squarePosition[2] - lampDistance, lampRadius, 0.0f, lampTop);
+	collisionManager.AddCircle(squarePosition[0] + lampOffset,
+		squarePosition[2] - lampDistance, lampRadius, 0.0f, lampTop);
+	collisionManager.AddCircle(squarePosition[0] + lampDistance,
+		squarePosition[2] - lampOffset, lampRadius, 0.0f, lampTop);
+	collisionManager.AddCircle(squarePosition[0] + lampDistance,
+		squarePosition[2] + lampOffset, lampRadius, 0.0f, lampTop);
+	collisionManager.AddCircle(squarePosition[0] - lampDistance,
+		squarePosition[2] - lampOffset, lampRadius, 0.0f, lampTop);
+	collisionManager.AddCircle(squarePosition[0] - lampDistance,
+		squarePosition[2] + lampOffset, lampRadius, 0.0f, lampTop);
+	collisionManager.AddCircle(squarePosition[0] - lampOffset,
+		squarePosition[2] + lampDistance, lampRadius, 0.0f, lampTop);
+	collisionManager.AddCircle(squarePosition[0] + lampOffset,
+		squarePosition[2] + lampDistance, lampRadius, 0.0f, lampTop);
+	camera.SetCollisionManager(&collisionManager);
 
 	return TRUE;										// Initialization Went OK
 }

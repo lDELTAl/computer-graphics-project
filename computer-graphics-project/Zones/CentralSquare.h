@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "../Core/Object3D.h"
 #include "../gltexture.h"
 #include "../Environment/Rock.h"
@@ -39,6 +39,7 @@ public:
     float GetPlazaRadius() const;
     float GetFountainCollisionRadius() const;
     const std::vector<Rock>& GetBorderRocks() const;
+    const std::vector<Coral>& GetBorderCorals() const;
     bool IsPointBlocked(float px, float pz, float playerRadius = 0.6f) const;
 
 private:
