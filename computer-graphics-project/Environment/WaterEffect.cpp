@@ -1,12 +1,13 @@
 #include "WaterEffect.h"
 #include <cmath>
+#include <cstdio>
 
 static const float WE_PI = 3.14159265f;
 
 WaterEffect::WaterEffect()
     : domeRadius(95.0f), surfaceHeight(28.0f), fogDensity(0.011f),
     fogEnabled(true), particlesEnabled(true), moodMode(1),
-    initialized(false), animTime(0.0f)
+    initialized(false), surfaceTextureLoaded(false), animTime(0.0f)
 {
     SetMood(1);
     InitParticles();
@@ -15,7 +16,7 @@ WaterEffect::WaterEffect()
 WaterEffect::WaterEffect(float radius, float surfHeight)
     : domeRadius(radius), surfaceHeight(surfHeight), fogDensity(0.011f),
     fogEnabled(true), particlesEnabled(true), moodMode(1),
-    initialized(false), animTime(0.0f)
+    initialized(false), surfaceTextureLoaded(false), animTime(0.0f)
 {
     SetMood(1);
     InitParticles();
@@ -25,6 +26,17 @@ void WaterEffect::Init()
 {
     SetMood(moodMode);
     InitParticles();
+    if (!surfaceTextureLoaded) {
+        FILE* f = fopen("textures/water_1000.bmp", "rb");
+        if (f != NULL) {
+            fclose(f);
+            surfaceTexture.Load((char*)"textures/water_1000.bmp");
+        }
+        else {
+            surfaceTexture.BuildColorTexture(40, 150, 190);
+        }
+        surfaceTextureLoaded = true;
+    }
     ApplyFog();
     initialized = true;
 }
@@ -210,7 +222,10 @@ void WaterEffect::DrawDome()
 void WaterEffect::DrawWaterSurface()
 {
     glDisable(GL_LIGHTING);
-    glDisable(GL_TEXTURE_2D);
+    surfaceTexture.Use();
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
@@ -241,12 +256,14 @@ void WaterEffect::DrawWaterSurface()
                 if (g > 1.0f) g = 1.0f;
                 if (b > 1.0f) b = 1.0f;
 
-                glColor4f(r, g, b, 0.30f + 0.16f * crest);
+                glColor4f(r, g, b, 0.42f + 0.18f * crest);
+                glTexCoord2f(px / 32.0f, pz / 32.0f);
                 glVertex3f(px, surfaceHeight + wave, pz);
             }
         }
     }
     glEnd();
+    glDisable(GL_TEXTURE_2D);
 }
 
 void WaterEffect::DrawParticles()

@@ -1,4 +1,4 @@
-﻿#ifndef _CRT_SECURE_NO_WARNINGS
+#ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
@@ -44,7 +44,7 @@ Rock::Rock(float px, float py, float pz, float radius, float h,
 
 void Rock::Init()
 {
-    LoadTexture("textures/rock.bmp");
+    LoadTexture("textures/051.bmp");
 }
 
 void Rock::Update(float)

@@ -45,6 +45,9 @@ public:
 private:
     GLTexture tileTex;
     GLTexture pathTex;
+    GLTexture edgeTex;
+    GLTexture fountainTex;
+    GLTexture waterTex;
     bool texturesLoaded;
     GLUquadric* quadric;
 
@@ -66,5 +69,6 @@ private:
         float markerR, float markerG, float markerB);
     void DrawAllPathways();
     void DrawFountainOpaque();
+    void DrawTexturedWaterDisk(float y, float radius, int slices);
     void DrawFountainTransparent();
 };

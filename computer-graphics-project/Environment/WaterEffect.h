@@ -41,6 +41,8 @@ public:
 
 private:
     std::vector<WaterParticle> particles;
+    GLTexture surfaceTexture;
+    bool surfaceTextureLoaded;
 
     float fogColor[4];
     float domeTopColor[3];
