@@ -116,12 +116,12 @@ int InitGL(GLvoid)										// All Setup For OpenGL Goes Here
 	for (size_t i = 0; i < borderRocks.size(); ++i)
 	{
 		const float* borderRockPosition = borderRocks[i].GetPosition();
-			collisionManager.AddCircle(
-				squarePosition[0] + borderRockPosition[0],
-				squarePosition[2] + borderRockPosition[2],
-				borderRocks[i].GetCollisionRadius(),
-				borderRockPosition[1],
-					borderRockPosition[1] + borderRocks[i].height);
+		collisionManager.AddCircle(
+			squarePosition[0] + borderRockPosition[0],
+			squarePosition[2] + borderRockPosition[2],
+			borderRocks[i].GetCollisionRadius(),
+			borderRockPosition[1],
+			borderRockPosition[1] + borderRocks[i].height);
 	}
 
 	const std::vector<Coral>& borderCorals = square.GetBorderCorals();
@@ -143,12 +143,12 @@ int InitGL(GLvoid)										// All Setup For OpenGL Goes Here
 	for (int i = 0; i < 8; ++i)
 	{
 		const float angle = pillarAngles[i] * squarePi / 180.0f;
-			collisionManager.AddCircle(
-				squarePosition[0] + (square.GetPlazaRadius() + 0.1f) * std::cos(angle),
-				squarePosition[2] + (square.GetPlazaRadius() + 0.1f) * std::sin(angle),
-				0.45f,
-					0.0f,
-					1.03f);
+		collisionManager.AddCircle(
+			squarePosition[0] + (square.GetPlazaRadius() + 0.1f) * std::cos(angle),
+			squarePosition[2] + (square.GetPlazaRadius() + 0.1f) * std::sin(angle),
+			0.45f,
+			0.0f,
+			1.03f);
 	}
 
 	// Solid side walls and lamp posts along the four pathways.
@@ -211,6 +211,19 @@ int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
 	glLoadIdentity();
 	camera.Update(keys, 0.016f);
 	camera.ApplyView();
+
+	// ÅØáÇÞ / ÅÚÇÏÉ ÇáÕÇÑæÎ
+	if (keys['L'] || keys['l'])
+		sceneManager.LaunchRocket();
+	if (keys['R'] || keys['r'])
+		sceneManager.ResetRocket();
+
+	// ÊÔÛíá / ÅíÞÇÝ ÇáÚÌáÉ ÇáÏæøÇÑÉ ÈáãÓÉ æÇÍÏÉ
+	static bool fWasDown = false;
+	bool fDown = (keys['F'] || keys['f']);
+	if (fDown && !fWasDown)
+		sceneManager.ToggleFerrisWheel();
+	fWasDown = fDown;
 
 	sceneManager.Update(0.016f);
 	sceneManager.Draw();

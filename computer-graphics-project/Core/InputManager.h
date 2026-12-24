@@ -20,4 +20,3 @@ public:
     bool IsLeftButtonDown() const;
     bool IsRightButtonDown() const;
 };
-

@@ -10,8 +10,8 @@ static float SFMax(float a, float b) { return (a > b) ? a : b; }
 static float SFMin(float a, float b) { return (a < b) ? a : b; }
 
 SeaFloor::SeaFloor()
-    : width(240.0f), depth(240.0f), tileStep(6.0f),
-    texRepeatPerTile(0.75f), textureLoaded(false)
+    : width(240.0f), depth(240.0f), tileStep(8.0f),
+    texRepeatPerTile(1.0f), textureLoaded(false)
 {
 }
 
@@ -32,7 +32,6 @@ void SeaFloor::LoadTexture(const char* filename)
         sandTex.Load((char*)filename);
     }
     else {
-        // لون رملي احتياطي بحال عدم وجود textures/sand.bmp
         sandTex.BuildColorTexture(216, 194, 138);
     }
     textureLoaded = true;
@@ -42,11 +41,15 @@ float SeaFloor::GetHeight(float px, float pz)
 {
     float dist = sqrtf(px * px + pz * pz);
 
-    // توسيع منطقة التسطيح حول الساحة والممرات الأربعة حتى لا يلامس الرمل حواف الشوارع
+    // 1. تسطيح الساحة والممرات الأربعة
     float flatSquare = dist - 15.0f;
     float flatPathNS = SFMax(fabsf(px) - 7.0f, fabsf(pz) - 56.0f);
     float flatPathEW = SFMax(fabsf(pz) - 7.0f, fabsf(px) - 56.0f);
-    float d = SFMin(flatSquare, SFMin(flatPathNS, flatPathEW));
+
+    // 2. تسطيح منطقة الحديقة الواسعة في الجنوب (+Z)
+    float flatPark = SFMax(fabsf(px) - 44.0f, fabsf(pz - 57.0f) - 19.0f);
+
+    float d = SFMin(SFMin(flatSquare, flatPark), SFMin(flatPathNS, flatPathEW));
 
     float blend = d / 6.0f;
     if (blend < 0.0f) blend = 0.0f;
@@ -57,14 +60,23 @@ float SeaFloor::GetHeight(float px, float pz)
         + 0.30f * sinf((px + pz) * 0.06f);
 
     float rim = 0.0f;
-    if (dist > 56.0f) {
-        float r = (dist - 56.0f) / 28.0f;
+    if (dist > 76.0f) {
+        float r = (dist - 76.0f) / 28.0f;
         if (r > 1.2f) r = 1.2f;
         rim = 6.5f * r * r;
     }
 
-    // خفض الرمل قليلاً أسفل الساحة والشوارع (-0.02f) لمنع أي تداخل بصري
-    return -0.02f + blend * dunes + rim;
+    float height = -0.02f + blend * dunes + rim;
+
+    // 3. حفر حوض بحر الميناء في الجهة المقابلة (+X) ممتداً من جانب البيوت حتى محاذاة الحديقة
+    if (px > 40.0f && pz > -65.0f && pz < 80.0f) {
+        float t = (px - 40.0f) / 8.0f;
+        if (t > 1.0f) t = 1.0f;
+        t = t * t * (3.0f - 2.0f * t);
+        height = height * (1.0f - t) + (-3.2f) * t;
+    }
+
+    return height;
 }
 
 void SeaFloor::ComputeNormal(float px, float pz, float& nx, float& ny, float& nz)

@@ -15,9 +15,14 @@ void SceneManager::Init()
     seaFloor.Init();
     centralSquare.Init();
     houseDistrict.Init();
+    spongeBob.Init();
+    jellyfishPark.Init();
+    seaPort.Init();
+    restaurant.Init();
+    rocketPlatform.Init();
+    ferrisWheel.Init();
     bubbles.Init();
 
-    // صخور موزّعة في الأرباع القطرية خارج الساحة والممرات الأربعة
     rocks.push_back(Rock(-18.0f, SeaFloor::GetHeight(-18.0f, -16.0f), -16.0f, 2.2f, 2.1f, ROCK_BOULDER, 0.46f, 0.48f, 0.54f, 1));
     rocks.push_back(Rock(19.0f, SeaFloor::GetHeight(19.0f, -17.0f), -17.0f, 2.4f, 0.72f, ROCK_FLAT, 0.48f, 0.50f, 0.55f, 2));
     rocks.push_back(Rock(-22.0f, SeaFloor::GetHeight(-22.0f, -26.0f), -26.0f, 1.8f, 5.2f, ROCK_PILLAR, 0.42f, 0.46f, 0.52f, 3));
@@ -39,7 +44,6 @@ void SceneManager::Init()
         rocks[i].Init();
     }
 
-    // مرجان بألوان وأشكال مختلفة فوق القاع وفوق الصخور المسطّحة
     corals.push_back(Coral(-15.0f, SeaFloor::GetHeight(-15.0f, -14.0f), -14.0f, 1.25f, CORAL_BRANCH, 1.00f, 0.36f, 0.55f, 1));
     corals.push_back(Coral(19.0f, SeaFloor::GetHeight(19.0f, -17.0f) + 0.72f, -17.0f, 1.10f, CORAL_TUBE, 1.00f, 0.58f, 0.14f, 2));
     corals.push_back(Coral(16.0f, SeaFloor::GetHeight(16.0f, -15.0f), -15.0f, 0.95f, CORAL_BRAIN, 0.95f, 0.82f, 0.22f, 3));
@@ -66,7 +70,6 @@ void SceneManager::SetupLighting()
     GLfloat globalAmb[] = { 0.22f, 0.30f, 0.38f, 1.0f };
     glLightModelfv(GL_LIGHT_MODEL_AMBIENT, globalAmb);
 
-    // 1. ضوء الشمس المخترق للمياه من الأعلى (ضوء اتجاهي w = 0)
     glEnable(GL_LIGHT0);
     GLfloat sunPos[] = { 0.4f, 1.0f, 0.3f, 0.0f };
     GLfloat sunAmb[] = { 0.24f, 0.36f, 0.46f, 1.0f };
@@ -77,7 +80,6 @@ void SceneManager::SetupLighting()
     glLightfv(GL_LIGHT0, GL_DIFFUSE, sunDiff);
     glLightfv(GL_LIGHT0, GL_SPECULAR, sunSpec);
 
-    // 2. إضاءة ناعمة فوق نافورة الساحة المركزية
     glEnable(GL_LIGHT1);
     GLfloat fountainPos[] = { 0.0f, 6.5f, 0.0f, 1.0f };
     GLfloat fountainAmb[] = { 0.05f, 0.08f, 0.10f, 1.0f };
@@ -96,20 +98,29 @@ void SceneManager::Update(float deltaTime)
     seaFloor.Update(deltaTime);
     centralSquare.Update(deltaTime);
     houseDistrict.Update(deltaTime);
+    spongeBob.Update(deltaTime);
+    jellyfishPark.Update(deltaTime);
+    seaPort.Update(deltaTime);
+    restaurant.Update(deltaTime);
+    rocketPlatform.Update(deltaTime);
+    ferrisWheel.Update(deltaTime);
     bubbles.Update(deltaTime);
     waterEffect.Update(deltaTime);
 }
 
 void SceneManager::Draw()
 {
-    // تفعيل الضباب والإضاءة بعد تطبيق الكاميرا حتى تثبت مواقع الأضواء في العالم
     waterEffect.ApplyFog();
     SetupLighting();
 
-    // 1. العناصر المعتمة أولاً (القاع، الساحة، حي المنازل، الصخور، المرجان)
     seaFloor.Draw();
     centralSquare.Draw();
     houseDistrict.Draw();
+    spongeBob.Draw();
+    restaurant.Draw();
+    seaPort.Draw();
+    rocketPlatform.Draw();
+    ferrisWheel.Draw();
 
     for (size_t i = 0; i < rocks.size(); i++) {
         rocks[i].Draw();
@@ -118,9 +129,24 @@ void SceneManager::Draw()
         corals[i].Draw();
     }
 
-    // 2. القبة المائية وسطح الماء وأشعة الشمس والجزيئات والفقاعات في النهاية
+    jellyfishPark.Draw();
     waterEffect.Draw();
     bubbles.Draw();
+}
+
+void SceneManager::LaunchRocket()
+{
+    rocketPlatform.Launch();
+}
+
+void SceneManager::ResetRocket()
+{
+    rocketPlatform.ResetRocket();
+}
+
+void SceneManager::ToggleFerrisWheel()
+{
+    ferrisWheel.ToggleSpin();
 }
 
 const CentralSquare& SceneManager::GetCentralSquare() const { return centralSquare; }

@@ -131,6 +131,7 @@
   <ItemGroup>
     <ClInclude Include="computer-graphics-project.h" />
     <ClInclude Include="framework.h" />
+    <ClInclude Include="Objects\SpongeBob.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="gltexture.h" />
@@ -160,6 +161,7 @@
     <ClInclude Include="Objects\Lamp.h" />
     <ClInclude Include="Objects\Rocket.h" />
     <ClInclude Include="Zones\CentralSquare.h" />
+    <ClInclude Include="Zones\FerrisWheel.h" />
     <ClInclude Include="Zones\HouseDistrict.h" />
     <ClInclude Include="Zones\Restaurant.h" />
     <ClInclude Include="Zones\JellyfishPark.h" />
@@ -181,6 +183,7 @@
     <ClCompile Include="Environment\Rock.cpp" />
     <ClCompile Include="Environment\Bubble.cpp" />
     <ClCompile Include="Environment\WaterEffect.cpp" />
+    <ClCompile Include="Objects\SpongeBob.cpp" />
     <ClCompile Include="Systems\Camera.cpp" />
     <ClCompile Include="Systems\LightManager.cpp" />
     <ClCompile Include="Systems\TextureManager.cpp" />
@@ -197,6 +200,7 @@
     <ClCompile Include="Objects\Lamp.cpp" />
     <ClCompile Include="Objects\Rocket.cpp" />
     <ClCompile Include="Zones\CentralSquare.cpp" />
+    <ClCompile Include="Zones\FerrisWheel.cpp" />
     <ClCompile Include="Zones\HouseDistrict.cpp" />
     <ClCompile Include="Zones\Restaurant.cpp" />
     <ClCompile Include="Zones\JellyfishPark.cpp" />
