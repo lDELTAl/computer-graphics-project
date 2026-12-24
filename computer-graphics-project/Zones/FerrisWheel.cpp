@@ -1,4 +1,5 @@
 #include "FerrisWheel.h"
+#include "../Systems/TextureHelpers.h"
 #include <cmath>
 
 static const float FW_PI = 3.14159265f;
@@ -21,7 +22,7 @@ FerrisWheel::FerrisWheel()
     : quadric(nullptr),
     animTime(0.0f),
     wheelAngle(0.0f),
-    spinning(false)
+    spinning(false), texturesLoaded(false)
 {
     // ›Ì «·“«ÊÌ… «·Ã‰Ê»Ì… «·€—»Ì… »Ì‰ «·„ÿ⁄„ (-X) Ê«·ÕœÌﬁ… (+Z)
     SetPosition(-38.0f, 0.0f, 34.0f);
@@ -33,7 +34,7 @@ FerrisWheel::FerrisWheel(const FerrisWheel& other)
     quadric(nullptr),
     animTime(other.animTime),
     wheelAngle(other.wheelAngle),
-    spinning(other.spinning)
+    spinning(other.spinning), texturesLoaded(false)
 {
 }
 
@@ -62,6 +63,7 @@ void FerrisWheel::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -69,6 +71,11 @@ void FerrisWheel::EnsureQuadric()
 void FerrisWheel::Init()
 {
     EnsureQuadric();
+    if (!texturesLoaded) {
+        TextureHelpers::LoadOrBuildColor(concreteTexture, "textures/055.bmp", 118, 123, 132);
+        TextureHelpers::LoadOrBuildColor(metalTexture, "textures/082.bmp", 116, 126, 139);
+        texturesLoaded = true;
+    }
 }
 
 void FerrisWheel::ToggleSpin()
@@ -100,36 +107,21 @@ void FerrisWheel::Update(float deltaTime)
 
 void FerrisWheel::DrawBox(float cx, float cy, float cz, float sx, float sy, float sz)
 {
-    float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, 1.0f);
-    glVertex3f(cx - hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz + hz);
-    glNormal3f(0.0f, 0.0f, -1.0f);
-    glVertex3f(cx + hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz - hz);
-    glVertex3f(cx - hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz - hz);
-    glNormal3f(1.0f, 0.0f, 0.0f);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glNormal3f(-1.0f, 0.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, -1.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glEnd();
+    TextureHelpers::DrawTexturedBox(cx, cy, cz, sx, sy, sz);
 }
 
 void FerrisWheel::DrawSupportFrame()
 {
     // «·ﬁ«⁄œ… «·Œ—”«‰Ì…  Õ  «·⁄Ã·…
+    TextureHelpers::UseRepeat(concreteTexture);
+    glEnable(GL_TEXTURE_2D);
     SetFWMat(0.46f, 0.48f, 0.54f, 10.0f);
     DrawBox(0.0f, 0.30f, 0.0f, 11.0f, 0.60f, 7.6f);
+    glDisable(GL_TEXTURE_2D);
 
     // œ⁄«„ «‰ „«∆· «‰ ⁄·Ï ‘ﬂ· A „‰ «·√„«„ Ê«·Œ·› (ÕÊ· „ÕÊ— «·œÊ—«‰ Z)
+    TextureHelpers::UseRepeat(metalTexture);
+    glEnable(GL_TEXTURE_2D);
     SetFWMat(0.24f, 0.52f, 0.84f, 28.0f);
     for (int side = -1; side <= 1; side += 2) {
         float sz = side * 2.2f;
@@ -152,6 +144,7 @@ void FerrisWheel::DrawSupportFrame()
     glPushMatrix();
     glTranslatef(0.0f, 9.2f, -2.6f);
     gluCylinder(quadric, 0.42f, 0.42f, 5.2f, 14, 1);
+    glDisable(GL_TEXTURE_2D);
     glPopMatrix();
 }
 
@@ -183,6 +176,8 @@ void FerrisWheel::DrawWheelAndGondolas()
         float gy = sinf(rad) * radius;
 
         // «·–—«⁄ «·„“œÊÃ… (√„«„Ì ÊŒ·›Ì)
+        TextureHelpers::UseRepeat(metalTexture);
+        glEnable(GL_TEXTURE_2D);
         SetFWMat(0.92f, 0.94f, 0.96f, 32.0f);
         for (int s = -1; s <= 1; s += 2) {
             glPushMatrix();
@@ -192,10 +187,14 @@ void FerrisWheel::DrawWheelAndGondolas()
         }
 
         // ⁄«—÷… ⁄—÷Ì… »Ì‰ «·Õ·ﬁ Ì‰ ⁄‰œ ﬂ· ⁄—»…
+        glDisable(GL_TEXTURE_2D);
+        TextureHelpers::UseRepeat(metalTexture);
+        glEnable(GL_TEXTURE_2D);
         SetFWMat(0.32f, 0.36f, 0.42f, 36.0f);
         glPushMatrix();
         glTranslatef(gx, gy, -1.55f);
         gluCylinder(quadric, 0.14f, 0.14f, 3.1f, 8, 1);
+        glDisable(GL_TEXTURE_2D);
         glPopMatrix();
 
         // ·„»… “Ì‰… „ ÊÂÃ… ⁄‰œ ÿ—› ﬂ· –—«⁄

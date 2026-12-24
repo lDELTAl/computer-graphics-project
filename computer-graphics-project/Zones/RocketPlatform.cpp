@@ -1,4 +1,5 @@
 ﻿#include "RocketPlatform.h"
+#include "../Systems/TextureHelpers.h"
 #include <cmath>
 
 static void SetRocketMat(float r, float g, float b, float shininess = 24.0f)
@@ -18,6 +19,7 @@ static void SetRocketMat(float r, float g, float b, float shininess = 24.0f)
 RocketPlatform::RocketPlatform()
     : quadric(nullptr),
     animTime(0.0f),
+    texturesLoaded(false),
     launched(false),
     rocketY(1.2f),
     rocketVelocity(0.0f)
@@ -30,6 +32,7 @@ RocketPlatform::RocketPlatform(const RocketPlatform& other)
     : Object3D(other),
     quadric(nullptr),
     animTime(other.animTime),
+    texturesLoaded(false),
     launched(other.launched),
     rocketY(other.rocketY),
     rocketVelocity(other.rocketVelocity)
@@ -62,6 +65,7 @@ void RocketPlatform::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -69,6 +73,11 @@ void RocketPlatform::EnsureQuadric()
 void RocketPlatform::Init()
 {
     EnsureQuadric();
+    if (!texturesLoaded) {
+        TextureHelpers::LoadOrBuildColor(concreteTexture, "textures/055.bmp", 118, 123, 132);
+        TextureHelpers::LoadOrBuildColor(metalTexture, "textures/084.bmp", 126, 132, 139);
+        texturesLoaded = true;
+    }
 }
 
 void RocketPlatform::Launch()
@@ -110,36 +119,21 @@ void RocketPlatform::Update(float deltaTime)
 
 void RocketPlatform::DrawBox(float cx, float cy, float cz, float sx, float sy, float sz)
 {
-    float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, 1.0f);
-    glVertex3f(cx - hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz + hz);
-    glNormal3f(0.0f, 0.0f, -1.0f);
-    glVertex3f(cx + hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz - hz);
-    glVertex3f(cx - hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz - hz);
-    glNormal3f(1.0f, 0.0f, 0.0f);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glNormal3f(-1.0f, 0.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, -1.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glEnd();
+    TextureHelpers::DrawTexturedBox(cx, cy, cz, sx, sy, sz);
 }
 
 void RocketPlatform::DrawLaunchPad()
 {
     // القاعدة الخرسانية العريضة
+    TextureHelpers::UseRepeat(concreteTexture);
+    glEnable(GL_TEXTURE_2D);
     SetRocketMat(0.46f, 0.48f, 0.52f, 10.0f);
     DrawBox(0.0f, 0.35f, 0.0f, 12.0f, 0.70f, 12.0f);
+    glDisable(GL_TEXTURE_2D);
 
     // منصة الإقلاع الدائرية المعدنية بالمنتصف
+    TextureHelpers::UseRepeat(metalTexture);
+    glEnable(GL_TEXTURE_2D);
     SetRocketMat(0.30f, 0.32f, 0.36f, 28.0f);
     glPushMatrix();
     glTranslatef(0.0f, 0.72f, 0.0f);
@@ -150,6 +144,7 @@ void RocketPlatform::DrawLaunchPad()
     glPopMatrix();
 
     // 4 أعمدة أمان على الزوايا مع إضاءة تحذيرية حمراء وامضة
+    glDisable(GL_TEXTURE_2D);
     float pulse = 0.5f + 0.5f * sinf(animTime * 4.5f);
     GLfloat warnEmit[] = { 0.85f * pulse, 0.16f * pulse, 0.10f * pulse, 1.0f };
     GLfloat noEmit[] = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -186,9 +181,12 @@ void RocketPlatform::DrawGantryTower()
     }
 
     // ذراعان معدنيتان تمتدان نحو جسم الصاروخ
+    TextureHelpers::UseRepeat(metalTexture);
+    glEnable(GL_TEXTURE_2D);
     SetRocketMat(0.32f, 0.36f, 0.42f, 32.0f);
     DrawBox(-1.9f, 4.4f, -0.4f, 1.8f, 0.26f, 0.30f);
     DrawBox(-1.9f, 7.2f, -0.4f, 1.8f, 0.26f, 0.30f);
+    glDisable(GL_TEXTURE_2D);
 }
 
 void RocketPlatform::DrawRocket()

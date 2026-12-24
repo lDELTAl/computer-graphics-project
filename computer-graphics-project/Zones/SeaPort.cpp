@@ -1,4 +1,5 @@
 ﻿#include "SeaPort.h"
+#include "../Systems/TextureHelpers.h"
 #include <cmath>
 
 static void SetPortMat(float r, float g, float b, float shininess = 12.0f)
@@ -18,7 +19,8 @@ static void SetPortMat(float r, float g, float b, float shininess = 12.0f)
 SeaPort::SeaPort()
     : quadric(nullptr),
     animTime(0.0f),
-    submarine(-5.8f, -0.35f, 4.8f)
+    submarine(-5.8f, -0.35f, 4.8f),
+    texturesLoaded(false)
 {
     // نقل الميناء والبحر للجهة المقابلة (+X) مع دوران +90 درجة حول Y
     SetPosition(44.0f, 0.0f, 4.0f);
@@ -27,7 +29,7 @@ SeaPort::SeaPort()
 }
 
 SeaPort::SeaPort(const SeaPort& other)
-    : Object3D(other), quadric(nullptr), animTime(other.animTime), submarine(other.submarine)
+    : Object3D(other), quadric(nullptr), animTime(other.animTime), submarine(other.submarine), texturesLoaded(false)
 {
 }
 
@@ -55,6 +57,7 @@ void SeaPort::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -62,6 +65,12 @@ void SeaPort::EnsureQuadric()
 void SeaPort::Init()
 {
     EnsureQuadric();
+    if (!texturesLoaded) {
+        TextureHelpers::LoadOrBuildColor(woodTexture, "textures/075.bmp", 139, 92, 47);
+        TextureHelpers::LoadOrBuildColor(metalTexture, "textures/082.bmp", 116, 126, 139);
+        TextureHelpers::LoadOrBuildColor(waterTexture, "textures/096.bmp", 60, 158, 205);
+        texturesLoaded = true;
+    }
     submarine.Init();
 }
 
@@ -76,33 +85,15 @@ void SeaPort::Update(float deltaTime)
 
 void SeaPort::DrawBox(float cx, float cy, float cz, float sx, float sy, float sz)
 {
-    float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, 1.0f);
-    glVertex3f(cx - hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz + hz);
-    glNormal3f(0.0f, 0.0f, -1.0f);
-    glVertex3f(cx + hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz - hz);
-    glVertex3f(cx - hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz - hz);
-    glNormal3f(1.0f, 0.0f, 0.0f);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glNormal3f(-1.0f, 0.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, -1.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glEnd();
+    TextureHelpers::DrawTexturedBox(cx, cy, cz, sx, sy, sz);
 }
 
 void SeaPort::DrawWaterBasin()
 {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    TextureHelpers::UseRepeat(waterTexture);
+    glEnable(GL_TEXTURE_2D);
     glDepthMask(GL_FALSE);
 
     GLfloat wAmb[] = { 0.12f, 0.44f, 0.62f, 0.72f };
@@ -112,14 +103,17 @@ void SeaPort::DrawWaterBasin()
     glColor4f(0.18f, 0.64f, 0.84f, 0.72f);
 
     // حوض ماء واسع ممتد على كامل الجهة المقابلة (+X) بمحاذاة البيوت والحديقة
-    DrawBox(0.0f, -0.85f, 18.0f, 140.0f, 0.12f, 40.0f);
+    TextureHelpers::DrawTexturedBox(0.0f, -0.85f, 18.0f, 140.0f, 0.12f, 40.0f, 0.075f);
 
+    glDisable(GL_TEXTURE_2D);
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
 }
 
 void SeaPort::DrawPierNetwork()
 {
+    TextureHelpers::UseRepeat(woodTexture);
+    glEnable(GL_TEXTURE_2D);
     // 1. الممشى الخشبي الرئيسي بمحاذاة الشاطئ (يصل بين جانب البيوت وجانب الحديقة)
     SetPortMat(0.56f, 0.36f, 0.18f, 10.0f);
     DrawBox(0.0f, 0.25f, -1.5f, 34.0f, 0.30f, 4.2f);
@@ -145,6 +139,7 @@ void SeaPort::DrawPierNetwork()
             glPopMatrix();
         }
     }
+    glDisable(GL_TEXTURE_2D);
 }
 
 void SeaPort::DrawBarrelBooth(float cx, float cz)
@@ -152,6 +147,8 @@ void SeaPort::DrawBarrelBooth(float cx, float cz)
     glPushMatrix();
     glTranslatef(cx, 0.38f, cz);
 
+    TextureHelpers::UseRepeat(woodTexture);
+    glEnable(GL_TEXTURE_2D);
     SetPortMat(0.54f, 0.32f, 0.16f, 12.0f);
     glPushMatrix();
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
@@ -159,7 +156,10 @@ void SeaPort::DrawBarrelBooth(float cx, float cz)
     glTranslatef(0.0f, 0.0f, 2.6f);
     gluDisk(quadric, 0.0f, 1.65f, 16, 1);
     glPopMatrix();
+    glDisable(GL_TEXTURE_2D);
 
+    TextureHelpers::UseRepeat(metalTexture);
+    glEnable(GL_TEXTURE_2D);
     SetPortMat(0.28f, 0.32f, 0.36f, 36.0f);
     for (int i = 0; i < 2; i++) {
         glPushMatrix();
@@ -169,6 +169,7 @@ void SeaPort::DrawBarrelBooth(float cx, float cz)
         glPopMatrix();
     }
 
+    glDisable(GL_TEXTURE_2D);
     SetPortMat(0.22f, 0.54f, 0.86f, 16.0f);
     DrawBox(0.0f, 2.90f, 0.45f, 3.6f, 0.24f, 2.8f);
     SetPortMat(0.94f, 0.96f, 0.98f, 16.0f);
@@ -183,10 +184,13 @@ void SeaPort::DrawCraneFrame(float cx, float cz)
     glPushMatrix();
     glTranslatef(cx, 0.38f, cz);
 
+    TextureHelpers::UseRepeat(metalTexture);
+    glEnable(GL_TEXTURE_2D);
     SetPortMat(0.38f, 0.44f, 0.52f, 36.0f);
     DrawBox(-1.6f, 2.2f, 0.0f, 0.28f, 4.4f, 0.28f);
     DrawBox(1.6f, 2.2f, 0.0f, 0.28f, 4.4f, 0.28f);
     DrawBox(0.0f, 4.4f, 0.0f, 3.6f, 0.30f, 0.32f);
+    glDisable(GL_TEXTURE_2D);
 
     SetPortMat(0.76f, 0.64f, 0.42f, 10.0f);
     DrawBox(0.0f, 3.1f, 0.0f, 0.08f, 2.4f, 0.08f);

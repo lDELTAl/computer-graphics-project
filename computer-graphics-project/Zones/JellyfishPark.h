@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "../Core/Object3D.h"
 #include "../gltexture.h"
 #include "../Objects/Jellyfish.h"
@@ -23,6 +23,8 @@ public:
 private:
     GLUquadric* quadric;
     float animTime;
+    GLTexture grassTexture;
+    bool grassTextureLoaded;
     std::vector<Jellyfish> jellies;
     std::vector<Coral> corals;
     std::vector<Rock> rocks;

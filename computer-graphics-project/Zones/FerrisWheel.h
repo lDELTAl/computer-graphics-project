@@ -24,6 +24,9 @@ private:
     float animTime;
     float wheelAngle;
     bool spinning;
+    GLTexture concreteTexture;
+    GLTexture metalTexture;
+    bool texturesLoaded;
 
     void EnsureQuadric();
     void DrawBox(float cx, float cy, float cz, float sx, float sy, float sz);

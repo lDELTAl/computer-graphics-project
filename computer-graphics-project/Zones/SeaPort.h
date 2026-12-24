@@ -19,6 +19,10 @@ private:
     GLUquadric* quadric;
     float animTime;
     Submarine submarine;
+    GLTexture woodTexture;
+    GLTexture metalTexture;
+    GLTexture waterTexture;
+    bool texturesLoaded;
 
     void EnsureQuadric();
     void DrawBox(float cx, float cy, float cz, float sx, float sy, float sz);

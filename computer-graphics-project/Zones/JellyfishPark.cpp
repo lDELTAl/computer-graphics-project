@@ -1,4 +1,5 @@
-﻿#include "JellyfishPark.h"
+#include "JellyfishPark.h"
+#include "../Systems/TextureHelpers.h"
 #include <cmath>
 
 static const float JP_PI = 3.14159265f;
@@ -18,7 +19,7 @@ static void SetParkMat(float r, float g, float b, float shininess = 14.0f)
 }
 
 JellyfishPark::JellyfishPark()
-    : parkRadius(42.0f), quadric(nullptr), animTime(0.0f)
+    : parkRadius(42.0f), quadric(nullptr), animTime(0.0f), grassTextureLoaded(false)
 {
     // المركز في منتصف نهاية الشارع الجنوبي (+Z) لتمتد الحديقة من x = -42 إلى x = +42
     SetPosition(0.0f, 0.0f, 56.0f);
@@ -29,6 +30,7 @@ JellyfishPark::JellyfishPark(const JellyfishPark& other)
     parkRadius(other.parkRadius),
     quadric(nullptr),
     animTime(other.animTime),
+    grassTextureLoaded(false),
     jellies(other.jellies),
     corals(other.corals),
     rocks(other.rocks)
@@ -62,6 +64,7 @@ void JellyfishPark::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -69,6 +72,10 @@ void JellyfishPark::EnsureQuadric()
 void JellyfishPark::Init()
 {
     EnsureQuadric();
+    if (!grassTextureLoaded) {
+        TextureHelpers::LoadOrBuildColor(grassTexture, "textures/098.bmp", 112, 160, 84);
+        grassTextureLoaded = true;
+    }
     jellies.clear();
     corals.clear();
     rocks.clear();
@@ -160,18 +167,36 @@ void JellyfishPark::DrawParkGround()
     const float radZ = 18.0f;
 
     // أرضية خضراء عشبية/طحلبية فوق مستوى الرمل (y = 0.06f)
-    SetParkMat(0.32f, 0.56f, 0.34f, 6.0f);
+    const float grassRepeat = 0.125f;
+    TextureHelpers::UseRepeat(grassTexture);
+    glEnable(GL_TEXTURE_2D);
+    SetParkMat(0.72f, 0.92f, 0.66f, 6.0f);
+    GLint previousMatrixMode = GL_MODELVIEW;
+    glGetIntegerv(GL_MATRIX_MODE, &previousMatrixMode);
+    glMatrixMode(GL_TEXTURE);
+    glPushMatrix();
+    glLoadIdentity();
+    glMatrixMode(GL_MODELVIEW);
     glBegin(GL_TRIANGLE_FAN);
     glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(0.0f, 0.06f, 0.0f);
+    TextureHelpers::Vertex(0.5f, 0.5f, 0.0f, 0.06f, 0.0f);
     for (int i = slices; i >= 0; i--) {
         float a = (2.0f * JP_PI) * ((float)i / slices);
-        glVertex3f(radX * cosf(a), 0.06f, radZ * sinf(a));
+        float x = radX * cosf(a);
+        float z = radZ * sinf(a);
+        TextureHelpers::Vertex(0.5f + x * grassRepeat, 0.5f + z * grassRepeat,
+            x, 0.06f, z);
     }
     glEnd();
 
-    // تلال خضراء منخفضة على الجوانب لإعطاء عمق للحديقة
-    SetParkMat(0.28f, 0.50f, 0.32f, 6.0f);
+    // Repeat the lawn map around the hills at approximately the same world-space scale.
+    glMatrixMode(GL_TEXTURE);
+    glLoadIdentity();
+    glScalef(7.5f, 2.25f, 1.0f);
+    glMatrixMode(GL_MODELVIEW);
+
+    // تلتان عشبيتان منخفضتان على الجانبين لإعطاء عمق للحديقة
+    SetParkMat(0.72f, 0.92f, 0.66f, 6.0f);
     glPushMatrix();
     glTranslatef(-18.0f, -0.35f, 5.2f);
     glScalef(11.5f, 1.25f, 7.2f);
@@ -183,6 +208,11 @@ void JellyfishPark::DrawParkGround()
     glScalef(11.5f, 1.25f, 7.2f);
     gluSphere(quadric, 1.0f, 16, 10);
     glPopMatrix();
+
+    glMatrixMode(GL_TEXTURE);
+    glPopMatrix();
+    glMatrixMode((GLenum)previousMatrixMode);
+    glDisable(GL_TEXTURE_2D);
 }
 
 void JellyfishPark::DrawEntranceStairsAndSign()

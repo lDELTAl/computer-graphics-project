@@ -1,4 +1,5 @@
 #include "SpongeBob.h"
+#include "../Systems/TextureHelpers.h"
 #include <cmath>
 
 static void SetSBMat(float r, float g, float b, float shininess = 16.0f)
@@ -16,7 +17,7 @@ static void SetSBMat(float r, float g, float b, float shininess = 16.0f)
 }
 
 SpongeBob::SpongeBob()
-    : quadric(nullptr), animTime(0.0f)
+    : quadric(nullptr), animTime(0.0f), textureLoaded(false)
 {
     // ﬁœ¯«„ »Ì  «·√‰«‰«” »«·‘„«· (-Z)
     SetPosition(12.0f, 0.0f, -34.0f);
@@ -24,13 +25,13 @@ SpongeBob::SpongeBob()
 }
 
 SpongeBob::SpongeBob(float px, float py, float pz)
-    : quadric(nullptr), animTime(0.0f)
+    : quadric(nullptr), animTime(0.0f), textureLoaded(false)
 {
     SetPosition(px, py, pz);
 }
 
 SpongeBob::SpongeBob(const SpongeBob& other)
-    : Object3D(other), quadric(nullptr), animTime(other.animTime)
+    : Object3D(other), quadric(nullptr), animTime(other.animTime), textureLoaded(false)
 {
 }
 
@@ -57,6 +58,7 @@ void SpongeBob::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -64,6 +66,10 @@ void SpongeBob::EnsureQuadric()
 void SpongeBob::Init()
 {
     EnsureQuadric();
+    if (!textureLoaded) {
+        TextureHelpers::LoadOrBuildColor(spongeTexture, "textures/sponge_surface.bmp", 244, 208, 37);
+        textureLoaded = true;
+    }
 }
 
 void SpongeBob::Update(float deltaTime)
@@ -75,33 +81,16 @@ void SpongeBob::Update(float deltaTime)
 
 void SpongeBob::DrawBox(float cx, float cy, float cz, float sx, float sy, float sz)
 {
-    float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, 1.0f);
-    glVertex3f(cx - hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz + hz);
-    glNormal3f(0.0f, 0.0f, -1.0f);
-    glVertex3f(cx + hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz - hz);
-    glVertex3f(cx - hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz - hz);
-    glNormal3f(1.0f, 0.0f, 0.0f);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glNormal3f(-1.0f, 0.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, -1.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glEnd();
+    TextureHelpers::DrawTexturedBox(cx, cy, cz, sx, sy, sz);
 }
 
 void SpongeBob::DrawBodyAndClothes()
 {
-    SetSBMat(0.98f, 0.90f, 0.14f, 12.0f);
+    TextureHelpers::UseRepeat(spongeTexture);
+    glEnable(GL_TEXTURE_2D);
+    SetSBMat(1.0f, 1.0f, 1.0f, 12.0f);
     DrawBox(0.0f, 2.25f, 0.0f, 1.65f, 1.65f, 0.78f);
+    glDisable(GL_TEXTURE_2D);
 
     SetSBMat(0.76f, 0.68f, 0.08f, 8.0f);
     float pores[4][3] = {

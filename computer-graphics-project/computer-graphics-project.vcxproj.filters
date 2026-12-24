@@ -111,6 +111,9 @@
     <ClInclude Include="Systems\TextureManager.h">
       <Filter>Systems</Filter>
     </ClInclude>
+    <ClInclude Include="Systems\TextureHelpers.h">
+      <Filter>Systems</Filter>
+    </ClInclude>
     <ClInclude Include="Zones\CentralSquare.h">
       <Filter>Zones</Filter>
     </ClInclude>

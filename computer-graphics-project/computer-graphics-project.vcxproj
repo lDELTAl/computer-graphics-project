@@ -151,6 +151,7 @@
     <ClInclude Include="Systems\CollisionManager.h" />
     <ClInclude Include="Systems\DisplayListManager.h" />
     <ClInclude Include="Systems\SoundManager.h" />
+    <ClInclude Include="Systems\TextureHelpers.h" />
     <ClInclude Include="Objects\House.h" />
     <ClInclude Include="Objects\Door.h" />
     <ClInclude Include="Objects\Table.h" />

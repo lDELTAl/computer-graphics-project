@@ -21,6 +21,9 @@ public:
 private:
     GLUquadric* quadric;
     float animTime;
+    GLTexture concreteTexture;
+    GLTexture metalTexture;
+    bool texturesLoaded;
 
     // حالة حركة الصاروخ
     bool launched;

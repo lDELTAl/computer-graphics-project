@@ -1,4 +1,5 @@
 ﻿#include "Restaurant.h"
+#include "../Systems/TextureHelpers.h"
 #include <cmath>
 
 static const float KR_PI = 3.14159265f;
@@ -18,7 +19,7 @@ static void SetKrustyMat(float r, float g, float b, float shininess = 14.0f)
 }
 
 Restaurant::Restaurant()
-    : quadric(nullptr), animTime(0.0f)
+    : quadric(nullptr), animTime(0.0f), texturesLoaded(false)
 {
     // نهاية الشارع الغربي (-X) مقابل الميناء (+X)، الواجهة تدور +90 درجة لتقابل الشارع (+X)
     SetPosition(-52.0f, 0.0f, 0.0f);
@@ -26,7 +27,7 @@ Restaurant::Restaurant()
 }
 
 Restaurant::Restaurant(const Restaurant& other)
-    : Object3D(other), quadric(nullptr), animTime(other.animTime)
+    : Object3D(other), quadric(nullptr), animTime(other.animTime), texturesLoaded(false)
 {
 }
 
@@ -53,6 +54,7 @@ void Restaurant::EnsureQuadric()
         quadric = gluNewQuadric();
         if (quadric != nullptr) {
             gluQuadricNormals(quadric, GLU_SMOOTH);
+            gluQuadricTexture(quadric, GL_TRUE);
         }
     }
 }
@@ -60,6 +62,11 @@ void Restaurant::EnsureQuadric()
 void Restaurant::Init()
 {
     EnsureQuadric();
+    if (!texturesLoaded) {
+        TextureHelpers::LoadOrBuildColor(woodTexture, "textures/075.bmp", 139, 92, 47);
+        TextureHelpers::LoadOrBuildColor(metalTexture, "textures/082.bmp", 116, 126, 139);
+        texturesLoaded = true;
+    }
 }
 
 void Restaurant::Update(float deltaTime)
@@ -71,31 +78,13 @@ void Restaurant::Update(float deltaTime)
 
 void Restaurant::DrawBox(float cx, float cy, float cz, float sx, float sy, float sz)
 {
-    float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, 1.0f);
-    glVertex3f(cx - hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz + hz);
-    glNormal3f(0.0f, 0.0f, -1.0f);
-    glVertex3f(cx + hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz - hz);
-    glVertex3f(cx - hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz - hz);
-    glNormal3f(1.0f, 0.0f, 0.0f);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glNormal3f(-1.0f, 0.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(cx - hx, cy + hy, cz + hz); glVertex3f(cx + hx, cy + hy, cz + hz);
-    glVertex3f(cx + hx, cy + hy, cz - hz); glVertex3f(cx - hx, cy + hy, cz - hz);
-    glNormal3f(0.0f, -1.0f, 0.0f);
-    glVertex3f(cx - hx, cy - hy, cz - hz); glVertex3f(cx + hx, cy - hy, cz - hz);
-    glVertex3f(cx + hx, cy - hy, cz + hz); glVertex3f(cx - hx, cy - hy, cz + hz);
-    glEnd();
+    TextureHelpers::DrawTexturedBox(cx, cy, cz, sx, sy, sz);
 }
 
 void Restaurant::DrawExteriorWallsAndRoof()
 {
+    TextureHelpers::UseRepeat(woodTexture);
+    glEnable(GL_TEXTURE_2D);
     // الأرضية الأساسية والرصيف الأمامي (خشب دافئ)
     SetKrustyMat(0.46f, 0.30f, 0.16f, 8.0f);
     DrawBox(0.0f, 0.14f, 0.0f, 16.0f, 0.28f, 11.4f);
@@ -129,13 +118,15 @@ void Restaurant::DrawExteriorWallsAndRoof()
         float z0 = cosf(a0) * rad;
         float y1 = 5.20f + sinf(a1) * rad * 0.72f;
         float z1 = cosf(a1) * rad;
+        float v0 = (float)i * (12.0f / segs);
+        float v1 = (float)(i + 1) * (12.0f / segs);
 
         glBegin(GL_QUADS);
         glNormal3f(0.0f, sinf((a0 + a1) * 0.5f), cosf((a0 + a1) * 0.5f));
-        glVertex3f(-8.0f, y0, z0);
-        glVertex3f(8.0f, y0, z0);
-        glVertex3f(8.0f, y1, z1);
-        glVertex3f(-8.0f, y1, z1);
+        TextureHelpers::Vertex(0.0f, v0, -8.0f, y0, z0);
+        TextureHelpers::Vertex(16.0f, v0, 8.0f, y0, z0);
+        TextureHelpers::Vertex(16.0f, v1, 8.0f, y1, z1);
+        TextureHelpers::Vertex(0.0f, v1, -8.0f, y1, z1);
         glEnd();
     }
 
@@ -150,6 +141,9 @@ void Restaurant::DrawExteriorWallsAndRoof()
     }
 
     // المدخنة المعدنية الرفيعة أعلى السقف
+    glDisable(GL_TEXTURE_2D);
+    TextureHelpers::UseRepeat(metalTexture);
+    glEnable(GL_TEXTURE_2D);
     SetKrustyMat(0.32f, 0.36f, 0.42f, 40.0f);
     glPushMatrix();
     glTranslatef(3.2f, 8.2f, -1.8f);
@@ -158,6 +152,7 @@ void Restaurant::DrawExteriorWallsAndRoof()
     glTranslatef(0.0f, 0.0f, 2.8f);
     gluDisk(quadric, 0.0f, 0.48f, 12, 1);
     glPopMatrix();
+    glDisable(GL_TEXTURE_2D);
 }
 
 void Restaurant::DrawFrontSignAndFlags()
@@ -226,6 +221,8 @@ void Restaurant::DrawInterior()
     // 1. كاونتر الطلبات على شكل قارب خشبي (Cashier Boat) بالجهة اليسرى/الخلفية
     glPushMatrix();
     glTranslatef(-3.6f, 0.28f, -1.8f);
+    TextureHelpers::UseRepeat(woodTexture);
+    glEnable(GL_TEXTURE_2D);
     SetKrustyMat(0.48f, 0.28f, 0.14f, 12.0f);
     DrawBox(0.0f, 0.65f, 0.0f, 4.6f, 1.3f, 2.0f);
     // مقدمة القارب
@@ -235,13 +232,17 @@ void Restaurant::DrawInterior()
     gluCylinder(quadric, 1.0f, 0.12f, 1.4f, 10, 1);
     glPopMatrix();
     // صندوق النقود (Cash Register) فوق القارب
+    glDisable(GL_TEXTURE_2D);
     SetKrustyMat(0.76f, 0.68f, 0.24f, 38.0f);
     DrawBox(-0.6f, 1.55f, 0.1f, 0.95f, 0.55f, 0.85f);
     glPopMatrix();
 
     // 2. باب المطبخ الخلفي مع نافذة التقديم
+    TextureHelpers::UseRepeat(woodTexture);
+    glEnable(GL_TEXTURE_2D);
     SetKrustyMat(0.38f, 0.24f, 0.12f, 10.0f);
     DrawBox(3.6f, 1.95f, -4.95f, 2.2f, 3.3f, 0.16f);
+    glDisable(GL_TEXTURE_2D);
     SetKrustyMat(0.78f, 0.84f, 0.88f, 32.0f);
     DrawBox(3.6f, 2.55f, -4.85f, 1.2f, 0.75f, 0.06f);
 
@@ -272,6 +273,8 @@ void Restaurant::DrawTableAndStools(float cx, float cy, float cz,
 {
     glPushMatrix();
     glTranslatef(cx, cy, cz);
+    TextureHelpers::UseRepeat(woodTexture);
+    glEnable(GL_TEXTURE_2D);
 
     // قاعدة وطاولة خشبية دائرية
     SetKrustyMat(0.46f, 0.28f, 0.14f, 10.0f);
@@ -295,6 +298,7 @@ void Restaurant::DrawTableAndStools(float cx, float cy, float cz,
     }
 
     // مظلة شاطئية للطاولات الخارجية
+    glDisable(GL_TEXTURE_2D);
     if (withUmbrella) {
         SetKrustyMat(0.86f, 0.86f, 0.88f, 24.0f);
         glPushMatrix();
